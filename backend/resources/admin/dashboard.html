@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Italiana&family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css?v=3">
   <link rel="stylesheet" href="/admin.css?v=12">
-  <link rel="stylesheet" href="/admin-modern.css?v=42">
+  <link rel="stylesheet" href="/admin-modern.css?v=43">
   <link rel="stylesheet" href="/uniform-interface.css?v=7">
   <link rel="stylesheet" href="/admin-messages-modern.css?v=30">
 </head>
@@ -236,7 +236,7 @@
         <label>Discount value<input required name="value" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="10"></label>
         <label>Minimum order value<input name="minimum_order_value" type="number" inputmode="decimal" min="0" step="0.01" value="0"></label>
         <label>Expiry date<input name="expires_at" type="date"></label>
-        <div class="wide discount-customer-field"><label>Assign to customers (optional)</label><details class="discount-customer-select" id="discountCustomerSelect"><summary id="discountCustomerSummary">No customers assigned</summary><div class="discount-customer-dropdown"><label class="discount-select-all"><input type="checkbox" id="discountSelectAll"><span><b>Select all customers</b><small>Assign this discount to every registered customer</small></span></label><div class="discount-customer-list" id="discountCustomerList"></div></div></details><small>You can save the discount now and assign customers later.</small></div>
+        <div class="wide discount-customer-field"><label>Assign to customers (optional)</label><details class="discount-customer-select" id="discountCustomerSelect"><summary id="discountCustomerSummary">No customers assigned</summary><div class="discount-customer-dropdown"><label class="discount-select-all"><input type="checkbox" id="discountSelectAll"><span><b>Select all customers</b><small>Assign this discount to every registered customer</small></span></label><label class="discount-customer-search"><span>Search customers</span><input type="search" id="discountCustomerSearch" placeholder="Search by customer name" autocomplete="off"></label><div class="discount-customer-list" id="discountCustomerList"></div><p class="discount-customer-empty" id="discountCustomerEmpty" hidden>No customer names match your search.</p></div></details><small>Search and select customers. Existing selections stay checked while you search.</small></div>
         <label class="wide product-active-field"><input type="checkbox" name="is_active" checked><span><b>Discount is active</b><small>Inactive discounts remain saved but cannot be used.</small></span></label>
       </div>
       <div class="product-form-actions"><button type="button" class="secondary-action" id="cancelDiscount">Cancel</button><button type="submit" class="primary-action">Save discount</button></div>
@@ -252,6 +252,6 @@
   </div>
   <script>window.YG_PORTAL='admin';</script>
   <script src="/data.js?v=12"></script>
-  <script src="/admin.js?v=77"></script>
+  <script src="/admin.js?v=78"></script>
 </body>
 </html>
