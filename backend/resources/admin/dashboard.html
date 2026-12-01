@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Italiana&family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css?v=3">
   <link rel="stylesheet" href="/admin.css?v=12">
-  <link rel="stylesheet" href="/admin-modern.css?v=41">
+  <link rel="stylesheet" href="/admin-modern.css?v=42">
   <link rel="stylesheet" href="/uniform-interface.css?v=7">
   <link rel="stylesheet" href="/admin-messages-modern.css?v=30">
 </head>
@@ -140,7 +140,10 @@
     <section class="admin-module" data-admin-module="discounts" id="discounts" aria-label="Discounts">
       <div class="discount-manager">
         <div class="module-action-row"><button class="primary-action" id="addDiscount" type="button">+ Add discount</button></div>
-        <div class="discount-list" id="discountList"><p class="empty-admin-state">Loading discounts…</p></div>
+        <div class="discount-list-shell">
+          <div class="discount-list-head" aria-hidden="true"><span>Code &amp; status</span><span>Discount details</span><span>Assigned customers</span><span>Actions</span></div>
+          <div class="discount-list" id="discountList"><p class="empty-admin-state">Loading discounts…</p></div>
+        </div>
       </div>
     </section>
 
