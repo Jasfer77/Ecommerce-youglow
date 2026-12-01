@@ -2,7 +2,7 @@ if (location.pathname === '/admin.html') {
   history.replaceState(null, '', `/admin${location.search}${location.hash}`);
 }
 
-let products=window.YG_getProducts(),orders=[],clients=[],feedback=[],administrators=[],paymentMethods=[],discounts=[],selectedClient=null;
+let products=[],orders=[],clients=[],feedback=[],administrators=[],paymentMethods=[],discounts=[],selectedClient=null;
 let productPage=1;
 let orderPage=1,inventoryStockPage=1,inventoryExpiryPage=1,customerPage=1,administratorPage=1;
 let knownUnreadCount=0;
@@ -301,6 +301,7 @@ async function initializeAdmin(){
   try{
     const member=await YG_api('/api/auth/me');
     if(member.role!=='admin')throw new Error('Admin access required.');
+    products=await YG_api(`/api/products?admin_stock_check=${Date.now()}`);
     $('.avatar').textContent=member.name.split(' ').map(part=>part[0]).slice(0,2).join('').toUpperCase();
     $('#adminIdentityName').textContent=member.name;
     openModule(location.hash.slice(1)||'overview',false);
