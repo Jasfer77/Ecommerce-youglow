@@ -201,7 +201,7 @@ function customerExportRows(){
 function safeSpreadsheetValue(value){const text=String(value??'');return /^[=+\-@]/.test(text)?`'${text}`:text;}
 let pendingExportAction=null;
 function closeExportPreview(){const modal=$('#exportPreviewModal');modal.classList.remove('open');modal.setAttribute('aria-hidden','true');document.body.style.overflow='';pendingExportAction=null;}
-function openExportPreview({title,meta,content,confirmLabel='Download file',onConfirm}){const modal=$('#exportPreviewModal');$('#exportPreviewTitle').textContent=title;$('#exportPreviewMeta').textContent=meta;$('#exportPreviewContent').innerHTML=content;$('#confirmExportDownload').textContent=confirmLabel;pendingExportAction=onConfirm;modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}
+function openExportPreview({title,meta,format='FILE',content,confirmLabel='Download file',onConfirm}){const modal=$('#exportPreviewModal');$('#exportPreviewTitle').textContent=title;$('#exportPreviewFormat').textContent=format.toUpperCase();$('#exportPreviewMeta').textContent=meta;$('#exportPreviewContent').innerHTML=content;$('#confirmExportDownload').textContent=confirmLabel;pendingExportAction=onConfirm;modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}
 $('#closeExportPreview').onclick=closeExportPreview;$('#cancelExportPreview').onclick=closeExportPreview;$('#exportPreviewModal').onclick=event=>{if(event.target===$('#exportPreviewModal'))closeExportPreview();};$('#confirmExportDownload').onclick=()=>{const action=pendingExportAction;closeExportPreview();action?.();};
 function downloadCustomerExport(){
   const headers=['Customer ID','Full name','Email','Mobile number','Address','Landmark','Marketing consent','Customer type','Completed orders','Lifetime spend (PHP)','Registered'];
@@ -221,7 +221,7 @@ function previewCustomerExport(){
   const headers=['Customer ID','Full name','Email','Mobile number','Address','Landmark','Marketing consent','Customer type','Completed orders','Lifetime spend (PHP)','Registered'],rows=customerExportRows(),format=$('#customerExportFormat').value,scope=$('#customerExportScope').selectedOptions[0]?.textContent||'All customers';
   if(!rows.length)return toast('No customers match this export selection.');
   const table=`<div class="export-preview-table-wrap"><table><thead><tr>${headers.map(header=>`<th>${escapeHtml(header)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(value=>`<td>${escapeHtml(value)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  openExportPreview({title:'Customer database',meta:`${scope} · ${rows.length} record${rows.length===1?'':'s'} · ${format==='excel'?'Excel':'CSV'}`,content:table,confirmLabel:`Download ${format==='excel'?'Excel':'CSV'}`,onConfirm:downloadCustomerExport});
+  openExportPreview({title:'Customer database',meta:`${scope} · ${rows.length} record${rows.length===1?'':'s'}`,format:format==='excel'?'Excel':'CSV',content:table,confirmLabel:`Download ${format==='excel'?'Excel':'CSV'}`,onConfirm:downloadCustomerExport});
 }
 $('#exportCustomers').onclick=previewCustomerExport;
 $('#messageClientSearch').addEventListener('input',event=>{messageClientQuery=event.target.value;renderClients();});
@@ -288,9 +288,45 @@ function exportReportToExcel(){
   const panel=document.querySelector(`[data-report-panel="${activeReportFolder}"]`),title=$('#reportPrintTitle').textContent,range=$('#reportPrintRange').textContent,metrics=[...panel.querySelectorAll('.report-summary-grid article')].map(article=>`<tr><th>${escapeHtml(article.querySelector('span')?.textContent||'')}</th><td>${escapeHtml(article.querySelector('strong')?.textContent||'')}</td><td>${escapeHtml(article.querySelector('small')?.textContent||'')}</td></tr>`).join(''),table=panel.querySelector('table')?.outerHTML||'';
   const workbook=`<!doctype html><html><head><meta charset="UTF-8"><style>body{font-family:Arial,sans-serif;color:#2f261f}h1{font-size:20px;margin:8px 0}p{font-size:11px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #bdb5ae;padding:7px;text-align:left;font-size:10px}th{background:#eee8e2}</style></head><body><strong>You Glow Cebu Beauty &amp; Wellness</strong><h1>${escapeHtml(title)}</h1><p>${escapeHtml(range)}</p>${metrics?`<table>${metrics}</table>`:''}${table}</body></html>`,blob=new Blob([workbook],{type:'application/vnd.ms-excel;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`you-glow-${activeReportFolder}-report.xls`;document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
 }
+function pdfSafeText(value){return String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replaceAll('₱','PHP ').replace(/[–—]/g,'-').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[^\x20-\x7E]/g,' ');}
+function pdfEscape(value){return pdfSafeText(value).replaceAll('\\','\\\\').replaceAll('(','\\(').replaceAll(')','\\)');}
+function wrapPdfText(value,max=118){const words=pdfSafeText(value).replace(/\s+/g,' ').trim().split(' '),lines=[];let line='';for(const word of words){if(!word)continue;const next=line?`${line} ${word}`:word;if(next.length>max&&line){lines.push(line);line=word;}else line=next;}if(line)lines.push(line);return lines.length?lines:[''];}
+function buildSimplePdf(title,range,summary,headers,rows){
+  const pageLines=[];let lines=[];
+  const pushPage=()=>{pageLines.push(lines);lines=[];};
+  const add=line=>{if(lines.length>=43)pushPage();lines.push(line);};
+  summary.forEach(item=>add(`${item.label}: ${item.value}${item.note?` (${item.note})`:''}`));
+  if(summary.length)add('');
+  add(headers.join(' | '));add('-'.repeat(118));
+  rows.forEach(row=>wrapPdfText(row.join(' | ')).forEach(add));
+  if(!rows.length)add('No report rows available.');
+  if(lines.length||!pageLines.length)pushPage();
+  const objects=[],pageRefs=[];
+  const fontRef=3+(pageLines.length*2);
+  pageLines.forEach((page,index)=>{
+    const pageRef=3+(index*2),contentRef=pageRef+1;pageRefs.push(`${pageRef} 0 R`);
+    let content=`BT /F1 15 Tf 36 558 Td (${pdfEscape('You Glow Cebu - '+title)}) Tj /F1 9 Tf 0 -18 Td (${pdfEscape(range)}) Tj /F1 8 Tf`;
+    page.forEach(line=>{content+=` 0 -12 Td (${pdfEscape(line)}) Tj`;});content+=' ET';
+    objects[pageRef]=`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 ${fontRef} 0 R >> >> /Contents ${contentRef} 0 R >>`;
+    objects[contentRef]=`<< /Length ${content.length} >>\nstream\n${content}\nendstream`;
+  });
+  objects[1]='<< /Type /Catalog /Pages 2 0 R >>';
+  objects[2]=`<< /Type /Pages /Kids [${pageRefs.join(' ')}] /Count ${pageRefs.length} >>`;
+  objects[fontRef]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>';
+  let pdf='%PDF-1.4\n',offsets=[0];
+  for(let index=1;index<objects.length;index++){offsets[index]=pdf.length;pdf+=`${index} 0 obj\n${objects[index]}\nendobj\n`;}
+  const xref=pdf.length;pdf+=`xref\n0 ${objects.length}\n0000000000 65535 f \n`;
+  for(let index=1;index<objects.length;index++)pdf+=`${String(offsets[index]).padStart(10,'0')} 00000 n \n`;
+  pdf+=`trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return new Blob([pdf],{type:'application/pdf'});
+}
+function downloadReportPdf(){
+  const panel=document.querySelector(`[data-report-panel="${activeReportFolder}"]`),title=$('#reportPrintTitle').textContent,range=$('#reportPrintRange').textContent,summary=[...panel.querySelectorAll('.report-summary-grid article')].map(article=>({label:article.querySelector('span')?.textContent||'',value:article.querySelector('strong')?.textContent||'',note:article.querySelector('small')?.textContent||''})),table=panel.querySelector('table'),headers=[...(table?.querySelectorAll('thead th')||[])].map(cell=>cell.textContent.trim()),rows=[...(table?.querySelectorAll('tbody tr')||[])].map(row=>[...row.cells].map(cell=>cell.textContent.trim()));
+  const blob=buildSimplePdf(title,range,summary,headers,rows),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`you-glow-${activeReportFolder}-report.pdf`;document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);toast('PDF report downloaded.');
+}
 function previewReportExport(){
   const panel=document.querySelector(`[data-report-panel="${activeReportFolder}"]`),format=$('#reportExportFormat').value,title=$('#reportPrintTitle').textContent,range=$('#reportPrintRange').textContent,summary=[...panel.querySelectorAll('.report-summary-grid article')].map(article=>`<article><span>${escapeHtml(article.querySelector('span')?.textContent||'')}</span><strong>${escapeHtml(article.querySelector('strong')?.textContent||'')}</strong><small>${escapeHtml(article.querySelector('small')?.textContent||'')}</small></article>`).join(''),sourceTable=panel.querySelector('table'),previewTable=sourceTable?.cloneNode(true);previewTable?.querySelectorAll('[id]').forEach(element=>element.removeAttribute('id'));const table=previewTable?`<div class="export-preview-table-wrap">${previewTable.outerHTML}</div>`:'<p>No report rows are available.</p>';
-  openExportPreview({title,meta:`${range} · ${format==='excel'?'Excel':'PDF'}`,content:`${summary?`<div class="export-preview-summary">${summary}</div>`:''}${table}`,confirmLabel:format==='excel'?'Download Excel':'Continue to PDF preview',onConfirm:()=>format==='excel'?exportReportToExcel():window.print()});
+  openExportPreview({title,meta:range,format:format==='excel'?'Excel':'PDF',content:`${summary?`<div class="export-preview-summary">${summary}</div>`:''}${table}`,confirmLabel:format==='excel'?'Download Excel':'Download PDF',onConfirm:()=>format==='excel'?exportReportToExcel():downloadReportPdf()});
 }
 $('#printReports').onclick=previewReportExport;
 document.querySelectorAll('[data-report-folder]').forEach(button=>button.onclick=()=>{activeReportFolder=button.dataset.reportFolder;renderReports();});
