@@ -49,6 +49,29 @@ function saveLandingCart(cart) {
     refreshLandingCartCount();
     renderLandingCart();
 }
+async function refreshLandingProducts() {
+    const response = await fetch(`/api/products?stock_check=${Date.now()}`, {
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+    });
+    if (!response.ok) throw new Error("Could not verify product availability.");
+    const data = await response.json();
+    landingProducts = Array.isArray(data) ? data : [];
+    return landingProducts;
+}
+function landingCartUnavailable(cart = getLandingCart()) {
+    return Object.entries(cart).filter(([id, quantity]) => {
+        const product = landingProducts.find(
+            (item) => String(item.id) === String(id),
+        );
+        return (
+            !product ||
+            !product.inStock ||
+            Number(quantity) > Number(product.availableStock || 0)
+        );
+    });
+}
 function renderLandingCart() {
     const host = document.querySelector("#landingCartItems");
     if (!host) return;
@@ -61,7 +84,12 @@ function renderLandingCart() {
             );
             if (!product) return "";
             total += Number(product.price) * Number(quantity);
-            return `<article class="landing-cart-row"><img src="${landingArtwork(product)}" alt=""><div><h3>${product.name}</h3><p>${landingMoney(product.price)}</p><div class="landing-cart-quantity"><button data-landing-dec="${id}" aria-label="Decrease quantity">−</button><span>${quantity}</span><button data-landing-inc="${id}" aria-label="Increase quantity">+</button></div></div><button class="landing-cart-remove" data-landing-remove="${id}" aria-label="Remove ${product.name}">×</button></article>`;
+            const available = Number(product.availableStock || 0);
+            const unavailable = !product.inStock || Number(quantity) > available;
+            const warning = !product.inStock
+                ? "Out of stock — remove this item to continue."
+                : `Only ${available} available — reduce the quantity to continue.`;
+            return `<article class="landing-cart-row ${unavailable ? "is-out-of-stock" : ""}"><img src="${landingArtwork(product)}" alt=""><div><h3>${product.name}</h3><p>${landingMoney(product.price)}</p>${unavailable ? `<p class="landing-cart-stock-warning">${warning}</p>` : ""}<div class="landing-cart-quantity"><button data-landing-dec="${id}" aria-label="Decrease quantity">−</button><span>${quantity}</span><button data-landing-inc="${id}" aria-label="Increase quantity" ${Number(quantity) >= available ? "disabled" : ""}>+</button></div></div><button class="landing-cart-remove" data-landing-remove="${id}" aria-label="Remove ${product.name}">×</button></article>`;
         })
         .join("");
     host.innerHTML =
@@ -69,13 +97,39 @@ function renderLandingCart() {
         '<div class="landing-cart-empty"><strong>Your ritual awaits</strong><span>Your bag is currently empty.</span></div>';
     document.querySelector("#landingCartSubtotal").textContent =
         landingMoney(total);
+    const checkout = document.querySelector(".landing-cart-action");
+    const unavailable = landingCartUnavailable(cart);
+    if (checkout) {
+        checkout.classList.toggle("is-disabled", unavailable.length > 0);
+        checkout.setAttribute("aria-disabled", String(unavailable.length > 0));
+        checkout.innerHTML = unavailable.length
+            ? "Remove out-of-stock item"
+            : "Checkout <span>→</span>";
+    }
     host.querySelectorAll("[data-landing-inc]").forEach(
         (button) =>
-            (button.onclick = () => {
-                const next = getLandingCart();
-                next[button.dataset.landingInc] =
-                    Number(next[button.dataset.landingInc] || 0) + 1;
-                saveLandingCart(next);
+            (button.onclick = async () => {
+                button.disabled = true;
+                try {
+                    await refreshLandingProducts();
+                    const next = getLandingCart();
+                    const id = button.dataset.landingInc;
+                    const product = landingProducts.find(
+                        (item) => String(item.id) === String(id),
+                    );
+                    const nextQuantity = Number(next[id] || 0) + 1;
+                    if (
+                        !product?.inStock ||
+                        nextQuantity > Number(product.availableStock || 0)
+                    ) {
+                        renderLandingCart();
+                        return;
+                    }
+                    next[id] = nextQuantity;
+                    saveLandingCart(next);
+                } finally {
+                    if (button.isConnected) button.disabled = false;
+                }
             }),
     );
     host.querySelectorAll("[data-landing-dec]").forEach(
@@ -97,18 +151,20 @@ function renderLandingCart() {
             }),
     );
 }
-function toggleLandingCart(open) {
+async function toggleLandingCart(open) {
     landingCartDrawer.classList.toggle("open", open);
     landingCartBackdrop.classList.toggle("open", open);
     landingCartDrawer.setAttribute("aria-hidden", String(!open));
     document.body.style.overflow = open ? "hidden" : "";
-    if (open) renderLandingCart();
+    if (open) {
+        try { await refreshLandingProducts(); } catch (_) {}
+        renderLandingCart();
+    }
 }
 refreshLandingCartCount();
-fetch("/api/products")
-    .then((response) => (response.ok ? response.json() : []))
+refreshLandingProducts()
     .then((data) => {
-        landingProducts = Array.isArray(data) ? data : [];
+        landingProducts = data;
         renderLandingCart();
     })
     .catch(() => {});
@@ -123,6 +179,13 @@ document
     .querySelector("#landingCartClose")
     ?.addEventListener("click", () => toggleLandingCart(false));
 landingCartBackdrop?.addEventListener("click", () => toggleLandingCart(false));
+document.querySelector(".landing-cart-action")?.addEventListener("click", async (event) => {
+    event.preventDefault();
+    try { await refreshLandingProducts(); } catch (_) { return; }
+    renderLandingCart();
+    if (landingCartUnavailable().length) return;
+    location.href = event.currentTarget.href;
+});
 
 const productInformation = {
     "tirzepatide-15": {

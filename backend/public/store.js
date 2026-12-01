@@ -162,11 +162,9 @@ async function submitOrderRequest(payload){
   setTimeout(()=>{if(window.parent!==window)window.parent.postMessage({type:'yg-open-messages',order:saved.number},location.origin);else location.href=`/account?panel=messages&order=${encodeURIComponent(saved.number)}`;},350);
   return saved;
 }
-async function openStoreCheckout({stockVerified=false}={}){
+async function openStoreCheckout(){
   if(!Object.keys(cart).length)return showToast('Your bag is empty');
-  if(!stockVerified){
-    try{await refreshCatalogAvailability();}catch(error){showToast(error.message||'Could not verify stock. Please try again.');return;}
-  }
+  try{await refreshCatalogAvailability();}catch(error){showToast(error.message||'Could not verify stock. Please try again.');return;}
   const unavailable=unavailableCartProducts();
   if(unavailable.length){renderProducts();renderCart();toggleCart(true);const first=unavailable[0],product=first.product;showToast(product?.inStock?`Only ${product.availableStock} ${product.name} available. Reduce the cart quantity before checkout.`:`${product?.name||'An item in your cart'} is out of stock. Remove it before checkout.`);return;}
   if(!signedInMember){showToast('Please sign in before confirming your order.');setTimeout(()=>location.href='/account',900);return;}
@@ -196,6 +194,16 @@ $('#checkoutNext').onclick=async()=>{
   if(!$('#checkoutForm').reportValidity())return;
   const enteredPromo=$('#promoCode').value.trim().toUpperCase();
   if(enteredPromo&&appliedPromo?.code!==enteredPromo&&!await applyPromoCode())return;
+  try{
+    await refreshCatalogAvailability();
+    const unavailable=unavailableCartProducts();
+    if(unavailable.length){
+      renderProducts();renderCart();$('#checkoutModal').classList.remove('open');toggleCart(true);
+      const product=unavailable[0].product;
+      showToast(product?.inStock?`Only ${product.availableStock} ${product.name} available. Reduce the cart quantity before checkout.`:`${product?.name||'An item in your cart'} is out of stock and cannot be ordered.`);
+      return;
+    }
+  }catch(error){showToast(error.message||'Could not verify stock. Please try again.');return;}
   const formData=new FormData($('#checkoutForm'));
   const items=cartOrderItems();
   const payload={customer:formData.get('name'),email:formData.get('email'),phone:formData.get('phone'),address:formData.get('address'),landmark:formData.get('landmark'),region:formData.get('region'),postal:formData.get('postal'),promo_code:appliedPromo?.code||null,items};

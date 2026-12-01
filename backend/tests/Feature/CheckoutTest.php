@@ -82,6 +82,32 @@ class CheckoutTest extends TestCase
         $this->assertSame($ordersBefore,Order::count());
     }
 
+    public function test_product_cannot_be_ordered_again_after_its_last_unit_is_sold(): void
+    {
+        Notification::fake();
+        $customer=User::where('role','client')->firstOrFail();
+        $product=Product::where('is_active',true)->firstOrFail();
+        $product->stocks()->update(['quantity'=>0]);
+        $product->stocks()->firstOrFail()->update(['quantity'=>1]);
+        $payload=[
+            'customer'=>$customer->name,
+            'email'=>$customer->email,
+            'phone'=>$customer->phone,
+            'address'=>$customer->address?:'Lahug, Cebu City',
+            'landmark'=>'Near Cebu City Hall',
+            'items'=>[['id'=>$product->id,'quantity'=>1]],
+        ];
+
+        $this->actingAs($customer)->postJson('/api/orders',$payload)->assertCreated();
+        $this->assertSame(0,(int)$product->stocks()->sum('quantity'));
+
+        $ordersAfterFirstCheckout=Order::count();
+        $this->actingAs($customer)->postJson('/api/orders',$payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('items');
+        $this->assertSame($ordersAfterFirstCheckout,Order::count());
+    }
+
     public function test_customer_payment_options_are_limited_to_gcash_and_bpi(): void
     {
         Cache::forget('public.payment-methods.v2');

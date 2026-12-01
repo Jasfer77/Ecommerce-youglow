@@ -1314,6 +1314,19 @@ textarea::placeholder {
     background: var(--ink);
     color: #fff;
 }
+.landing-cart-action.is-disabled {
+    opacity: 0.62;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+.landing-cart-row.is-out-of-stock {
+    background: #fff4ef;
+}
+.landing-cart-stock-warning {
+    color: #9b3f2f !important;
+    font-weight: 600;
+    line-height: 1.35;
+}
 @media (max-width: 520px) {
     .landing-cart-head {
         height: 76px;
