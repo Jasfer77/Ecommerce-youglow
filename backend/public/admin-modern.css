@@ -1,5 +1,6 @@
 /* Clean admin visual system — functionality remains in admin.css/admin.js. */
 :root{--admin-bg:#f7f5f2;--admin-surface:#fff;--admin-ink:#2c231e;--admin-muted:#84766d;--admin-accent:#9b6848;--admin-accent-soft:#f0e5da;--admin-line:#ebe5df;--admin-shadow:0 10px 35px rgba(45,30,22,.055)}
+.discount-list-shell{overflow:visible!important}.discount-row:has(.discount-actions-menu[open]){position:relative;z-index:30}
 .admin-page{background:var(--admin-bg);color:var(--admin-ink);grid-template-columns:220px minmax(0,1fr)}
 .admin-nav{width:220px;padding:30px 18px 24px;background:#30231d;border-right:0}
 .admin-nav .brand{margin-bottom:48px}
