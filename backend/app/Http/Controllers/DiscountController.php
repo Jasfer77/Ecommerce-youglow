@@ -31,7 +31,7 @@ class DiscountController extends Controller
     {
         $this->admin($request);
         $data = $this->validated($request);
-        $customerIds = $data['customer_ids'];
+        $customerIds = $data['customer_ids'] ?? [];
         unset($data['customer_ids']);
         $data['code'] = strtoupper($data['code']);
         $data['target'] = 'assigned';
@@ -49,7 +49,7 @@ class DiscountController extends Controller
     {
         $this->admin($request);
         $data = $this->validated($request, $discount);
-        $customerIds = $data['customer_ids'];
+        $customerIds = $data['customer_ids'] ?? [];
         unset($data['customer_ids']);
         $data['code'] = strtoupper($data['code']);
         $data['target'] = 'assigned';
@@ -80,7 +80,7 @@ class DiscountController extends Controller
             'minimum_order_value' => ['nullable', 'numeric', 'min:0'],
             'expires_at' => ['nullable', 'date', 'after_or_equal:today'],
             'is_active' => ['sometimes', 'boolean'],
-            'customer_ids' => ['required', 'array', 'min:1'],
+            'customer_ids' => ['sometimes', 'array'],
             'customer_ids.*' => ['integer', Rule::exists('users', 'id')->where('role', 'client')],
         ]);
 

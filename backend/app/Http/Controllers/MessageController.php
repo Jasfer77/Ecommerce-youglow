@@ -39,7 +39,7 @@ class MessageController extends Controller
     public function storeClient(Request $request): JsonResponse
     {
         $this->admin($request);
-        $data=$request->validate(['name'=>['required','string','max:120'],'email'=>['required','email','max:255','unique:users,email'],'phone'=>['required','string','max:32'],'address'=>['nullable','string','max:1000'],'password'=>['required','string','min:8','confirmed'],'marketing_consent'=>['sometimes','boolean']]);
+        $data=$request->validate(['name'=>['required','string','min:2','max:120','regex:/^[\pL\pM][\pL\pM .\'\-]{1,119}$/u'],'email'=>['required','email:rfc','max:255','unique:users,email'],'phone'=>['required','string','regex:/^(?:\+63|0)9(?:[ -]?\d){9}$/'],'address'=>['nullable','string','min:8','max:1000','regex:/\pL/u'],'password'=>['required','string','min:8','confirmed'],'marketing_consent'=>['sometimes','boolean']]);
         $user=User::create(['name'=>$data['name'],'email'=>strtolower($data['email']),'phone'=>$data['phone'],'address'=>$data['address']??null,'password'=>Hash::make($data['password']),'role'=>'client','marketing_consent'=>$data['marketing_consent']??false]);
         return response()->json(['userId'=>$user->id,'name'=>$user->name,'message'=>'Customer created.'],201);
     }

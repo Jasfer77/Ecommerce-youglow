@@ -28,7 +28,7 @@ class OrderController extends Controller
     public function store(Request $request, CheckoutService $checkout, EmailNotificationService $notifications): JsonResponse
     {
         abort_unless($request->user()?->role==='client',401,'Please sign in as a customer before confirming your order.');
-        $data=$request->validate(['customer'=>['required','string','max:120'],'email'=>['required','email'],'phone'=>['required','string','max:32'],'address'=>['required','string','max:1000'],'landmark'=>['required','string','max:255'],'region'=>['nullable','string','max:100'],'postal'=>['nullable','string','max:20'],'promo_code'=>['nullable','string','max:40'],'items'=>['required','array','min:1'],'items.*.id'=>['required','integer','exists:products,id'],'items.*.quantity'=>['required','integer','min:1']]);
+        $data=$request->validate(['customer'=>['required','string','min:2','max:120','regex:/^[\pL\pM][\pL\pM .\'\-]{1,119}$/u'],'email'=>['required','email:rfc','max:255'],'phone'=>['required','string','regex:/^(?:\+63|0)9(?:[ -]?\d){9}$/'],'address'=>['required','string','min:8','max:1000','regex:/\pL/u'],'landmark'=>['required','string','min:3','max:255','regex:/\pL/u'],'region'=>['nullable','string','max:100'],'postal'=>['nullable','digits:4'],'promo_code'=>['nullable','string','max:40'],'items'=>['required','array','min:1'],'items.*.id'=>['required','integer','exists:products,id'],'items.*.quantity'=>['required','integer','min:1']],['customer.regex'=>'Enter a valid full name using letters only.','phone.regex'=>'Enter a valid Philippine mobile number, such as 0917 123 4567.','address.regex'=>'Enter a complete delivery address containing letters.','landmark.regex'=>'Enter a recognizable landmark.','postal.digits'=>'Enter a valid 4-digit Philippine postal code.']);
         $order=$checkout->create($data,$request->user());
         $conversation=Conversation::firstOrCreate(
             ['user_id'=>$request->user()->id,'subject'=>'Order support'],
@@ -135,7 +135,7 @@ class OrderController extends Controller
     {
         abort_unless((int)$order->user_id===(int)$request->user()?->id,403);
         abort_unless($order->workflow_status==='awaiting_address_confirmation',422,'The administrator has not confirmed the delivery fee yet.');
-        $data=$request->validate(['delivery_fee_payment'=>['required','in:included,pay_on_arrival'],'address'=>['required','string','max:1000'],'landmark'=>['nullable','string','max:255'],'region'=>['nullable','string','max:100'],'postal'=>['nullable','string','max:20']]);
+        $data=$request->validate(['delivery_fee_payment'=>['required','in:included,pay_on_arrival'],'address'=>['required','string','min:8','max:1000','regex:/\pL/u'],'landmark'=>['nullable','string','min:3','max:255','regex:/\pL/u'],'region'=>['nullable','string','max:100'],'postal'=>['nullable','digits:4']]);
         $total=(float)$order->subtotal-(float)$order->discount_amount+($data['delivery_fee_payment']==='included'?(float)$order->shipping_amount:0);
         $order->update(['delivery_fee_payment'=>$data['delivery_fee_payment'],'shipping_address'=>['address'=>$data['address'],'landmark'=>$data['landmark']??$order->shipping_address['landmark']??null,'region'=>$data['region']??null,'postal'=>$data['postal']??null],'address_confirmed_at'=>now(),'total_amount'=>$total,'workflow_status'=>'awaiting_admin_total_confirmation']);
         $updated=$order->fresh(['items','user']);

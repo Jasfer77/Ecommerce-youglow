@@ -213,6 +213,10 @@
                                     required
                                     name="name"
                                     autocomplete="name"
+                                    minlength="2"
+                                    maxlength="120"
+                                    pattern="[A-Za-zÀ-ÖØ-öø-ÿÑñ .'-]{2,120}"
+                                    title="Enter a valid full name using letters only."
                                     placeholder="Juan dela Cruz" /></label
                             ><label
                                 >Mobile number<input
@@ -221,6 +225,8 @@
                                     type="tel"
                                     inputmode="tel"
                                     autocomplete="tel"
+                                    pattern="(?:\+63|0)9(?:[ -]?[0-9]){9}"
+                                    title="Enter a valid Philippine mobile number, such as 0917 123 4567."
                                     placeholder="0917 123 4567"
                             /></label>
                             <label class="wide"
@@ -236,6 +242,8 @@
                                     required
                                     name="address"
                                     autocomplete="street-address"
+                                    minlength="8"
+                                    maxlength="1000"
                                     placeholder="House/unit, street, barangay and city"
                                 ></textarea>
                             </label>
@@ -243,6 +251,8 @@
                                 >Nearest landmark<input
                                     required
                                     name="landmark"
+                                    minlength="3"
+                                    maxlength="255"
                                     placeholder="Example: beside the barangay hall or near a known store"
                             /></label>
                             <label class="alternate-delivery-field"
@@ -260,6 +270,9 @@
                                     name="postal"
                                     inputmode="numeric"
                                     autocomplete="postal-code"
+                                    pattern="[0-9]{4}"
+                                    maxlength="4"
+                                    title="Enter a valid 4-digit Philippine postal code."
                                     placeholder="6000"
                             /></label>
                         </div>

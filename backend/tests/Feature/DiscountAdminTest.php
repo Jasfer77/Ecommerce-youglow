@@ -38,6 +38,28 @@ class DiscountAdminTest extends TestCase
         $this->assertEqualsCanonicalizing($customers->pluck('id')->all(), $discount->users()->pluck('users.id')->all());
     }
 
+    public function test_admin_can_save_a_discount_without_assigning_customers(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+
+        $response = $this->withSession(['admin_user_id' => $admin->id])->postJson('/api/discounts', [
+            'name' => 'Future customer reward',
+            'code' => 'FUTURE10',
+            'type' => 'percentage',
+            'value' => 10,
+            'minimum_order_value' => 0,
+            'is_active' => true,
+            'customer_ids' => [],
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('code', 'FUTURE10')
+            ->assertJsonCount(0, 'customers');
+
+        $discount = Discount::where('code', 'FUTURE10')->firstOrFail();
+        $this->assertCount(0, $discount->users);
+    }
+
     public function test_percentage_discount_cannot_exceed_one_hundred(): void
     {
         $admin = User::where('role', 'admin')->firstOrFail();

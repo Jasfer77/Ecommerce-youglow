@@ -18,6 +18,23 @@ class CheckoutTest extends TestCase
 {
     use DatabaseTransactions;
 
+    public function test_order_rejects_invalid_customer_name_and_mobile_number(): void
+    {
+        $customer=User::where('role','client')->firstOrFail();
+        $product=Product::where('is_active',true)->whereHas('stocks',fn($query)=>$query->where('quantity','>',0))->firstOrFail();
+
+        $this->actingAs($customer)->postJson('/api/orders',[
+            'customer'=>'12345',
+            'email'=>$customer->email,
+            'phone'=>'not a phone number',
+            'address'=>'Lahug, Cebu City',
+            'landmark'=>'Near Cebu City Hall',
+            'postal'=>'6000',
+            'items'=>[['id'=>$product->id,'quantity'=>1]],
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['customer','phone']);
+    }
+
     public function test_order_is_rejected_when_product_has_no_stock(): void
     {
         Notification::fake();
