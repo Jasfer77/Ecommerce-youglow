@@ -83,7 +83,9 @@
   .stock-pill{background:#fffaf4;color:var(--brown);font-weight:600}
   .catalog-body{padding:16px 0 24px}
   .catalog-body>p:first-child{margin:0 0 8px}
-  .catalog-body h3{min-height:auto;font-size:26px;margin-bottom:8px}
+  .catalog-body h3{height:auto;min-height:0;font-size:26px;margin:0 0 4px}
+  .catalog-body .product-duration{min-height:38px;margin:0 0 9px;color:#4b3a31;font-size:12px;font-weight:600;line-height:1.45;letter-spacing:0;text-transform:none}
+  .catalog-body .product-duration em{font-weight:400}
   .catalog-body .benefit{height:38px;margin:0;max-width:90%}
   .price-row{margin-top:16px;border-top:1px solid var(--line);padding-top:13px}
   .add-button{position:absolute;left:8px;right:8px;top:338px;width:auto;height:44px;background:#fffaf4;border:0;color:var(--brown);font-size:0;opacity:0;transform:translateY(8px);transition:.25s}
@@ -163,6 +165,8 @@
 .stock-pill{border-radius:999px;padding:7px 11px;background:rgba(255,255,255,.82);backdrop-filter:blur(8px)}
 .catalog-body{padding-top:20px}
 .catalog-body h3{color:#31251f}
+.catalog-body .product-duration{margin:0 0 9px;color:#4b3a31;font-size:12px;font-weight:600;line-height:1.45;letter-spacing:0;text-transform:none}
+.catalog-body .product-duration em{font-weight:400}
 .catalog-body .benefit{color:#786961}
 .price-row{border-color:#e8e0d9}
 .add-button{border-radius:10px;background:rgba(255,250,244,.94);box-shadow:0 8px 24px rgba(53,34,25,.08)}
@@ -216,6 +220,7 @@
   .catalog-card{border-radius:0;background:transparent;overflow:visible}
   .catalog-image{border-radius:16px}
   .catalog-body{padding:18px 3px 24px}
+  .catalog-body .product-duration{min-height:0;margin-bottom:10px;font-size:13px}
   .add-button{border:0;background:#34251e;color:#fff;box-shadow:none}
   .checkout-panel{border-radius:22px 22px 0 0}
 }
@@ -250,8 +255,32 @@
 .store-page,.store-page button,.store-page input,.store-page select,.store-page textarea{font-family:var(--font-body)}
 .shop-hero h1,.catalog-body h3,.price-row strong,.drawer-head h2,.cart-line h4,.cart-summary strong,.checkout-step h2,.review-row strong{font-family:var(--font-display);font-weight:400}
 .checkout-review-intro{max-width:650px;margin:-12px 0 22px;color:#75645a;line-height:1.7}
+.checkout-promo{margin-top:16px;padding:18px;border:1px solid var(--line);border-radius:14px;background:#fff}.checkout-promo>label{display:block;margin-bottom:9px;color:#765442;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}.checkout-promo>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px}.checkout-promo input{width:100%;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:14px;text-transform:uppercase}.checkout-promo button{min-width:92px;padding:0 18px;border:0;border-radius:9px;background:#3c281f;color:#fff!important;-webkit-text-fill-color:#fff;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.checkout-promo button:disabled{opacity:.72}.checkout-promo p{margin:9px 0 0;color:#796a61;font-size:11px;line-height:1.45}.checkout-promo p.success{color:#4f6847}.checkout-promo p.error{color:#9a4137}.promo-discount-row{color:#58714e}.checkout-total-row{border-bottom:0;font-size:15px}
+@media(max-width:560px){.checkout-promo{padding:15px}.checkout-promo>div{grid-template-columns:1fr}.checkout-promo button{min-height:44px}.checkout-promo input{font-size:16px}}
 html.inside-customer-account .checkout-modal{align-items:center;justify-items:center;padding:24px}
 html.inside-customer-account .checkout-panel{width:min(820px,calc(100% - 16px));max-height:calc(100dvh - 32px);margin:auto}
 html.inside-customer-account .checkout-step.active{animation:checkout-focus-in .24s ease both}
 @keyframes checkout-focus-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media(max-width:560px){html.inside-customer-account .checkout-modal{align-items:center;padding:10px}html.inside-customer-account .checkout-panel{height:auto;max-height:calc(100dvh - 20px);border-radius:18px}}
+
+/* Returning customers can reuse their saved delivery details. */
+.saved-delivery-choice{display:flex;align-items:flex-start;gap:12px;margin:16px 0 20px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}
+.saved-delivery-choice[hidden]{display:none}
+.saved-delivery-choice.active{border-color:#b98b56;background:#faf3e9}
+.saved-delivery-choice input{width:18px;height:18px;margin:2px 0 0;accent-color:#8d5d3b}
+.saved-delivery-choice span{display:grid;gap:3px}
+.saved-delivery-choice b{color:#402c23;font-size:13px;font-weight:600}
+.saved-delivery-choice small{color:#75645a;font-size:11px;line-height:1.45}
+.different-delivery-button{display:inline-flex;align-items:center;margin:-8px 0 20px;padding:8px 0;border:0;border-bottom:1px solid #76513c;background:transparent;color:#624332;font:600 11px "DM Sans",sans-serif;cursor:pointer}
+.different-delivery-button[hidden],.different-delivery-note[hidden],.alternate-delivery-field[hidden]{display:none!important}
+.different-delivery-note{display:block;margin:-10px 0 20px;color:#75645a;font-size:11px;line-height:1.5}
+@media(max-width:560px){.different-delivery-button{min-height:40px;margin-top:-6px;font-size:12px}.different-delivery-note{font-size:11px}}
+.form-grid input[readonly],.form-grid textarea[readonly]{background:#f6f0e9;color:#4b3a31;cursor:not-allowed}
+/* Inventory availability states. */
+.catalog-card.is-out-of-stock .catalog-image img{filter:grayscale(.35);opacity:.72}
+.catalog-card.is-out-of-stock .add-button{border-color:#b9aaa0;color:#8b7d74;cursor:not-allowed}
+.catalog-card.is-out-of-stock .add-button:hover{background:transparent;color:#8b7d74}
+.product-stock-message{margin:12px 0 0!important;color:#9a3f31!important;font-size:11px!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important}
+.cart-line.is-out-of-stock{background:#fff7f4}
+.cart-stock-warning{margin-top:7px!important;color:#9a3f31!important;font-size:10px!important;font-weight:600}
+.cart-summary #checkoutButton:disabled{background:#a89c94;color:#fff;cursor:not-allowed;opacity:1}

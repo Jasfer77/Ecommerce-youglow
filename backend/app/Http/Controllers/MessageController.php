@@ -32,14 +32,14 @@ class MessageController extends Controller
 
         return response()->json($clients->map(function($user) {
             $segment=$user->customerSegment();
-            return ['id'=>'C-'.$user->id,'userId'=>$user->id,'name'=>$user->name,'email'=>$user->email,'phone'=>$user->phone,'completedOrders'=>$user->completed_orders,'totalSpend'=>(float)($user->total_spend??0),'unreadMessages'=>(int)$user->unread_messages,'segment'=>str($segment)->replace('_client','')->title()->toString(),'offer'=>$segment==='new_client'?'NEW10':($segment==='old_client'?'LOYAL12':'GLOW250')];
+            return ['id'=>'C-'.$user->id,'userId'=>$user->id,'name'=>$user->name,'email'=>$user->email,'phone'=>$user->phone,'address'=>$user->address,'landmark'=>$user->landmark,'marketingConsent'=>(bool)$user->marketing_consent,'registeredAt'=>$user->created_at?->format('M j, Y'),'completedOrders'=>$user->completed_orders,'totalSpend'=>(float)($user->total_spend??0),'unreadMessages'=>(int)$user->unread_messages,'segment'=>str($segment)->replace('_client','')->title()->toString(),'offer'=>$segment==='new_client'?'NEW10':($segment==='old_client'?'LOYAL12':'GLOW250')];
         }));
     }
 
     public function storeClient(Request $request): JsonResponse
     {
         $this->admin($request);
-        $data=$request->validate(['name'=>['required','string','max:120'],'email'=>['required','email','max:255','unique:users,email'],'phone'=>['required','string','max:32'],'address'=>['nullable','string','max:1000'],'password'=>['required','string','min:8','confirmed'],'marketing_consent'=>['sometimes','boolean']]);
+        $data=$request->validate(['name'=>['required','string','min:2','max:120','regex:/^[\pL\pM][\pL\pM .\'\-]{1,119}$/u'],'email'=>['required','email:rfc','max:255','unique:users,email'],'phone'=>['required','string','regex:/^(?:\+63|0)9(?:[ -]?\d){9}$/'],'address'=>['nullable','string','min:8','max:1000','regex:/\pL/u'],'password'=>['required','string','min:8','confirmed'],'marketing_consent'=>['sometimes','boolean']]);
         $user=User::create(['name'=>$data['name'],'email'=>strtolower($data['email']),'phone'=>$data['phone'],'address'=>$data['address']??null,'password'=>Hash::make($data['password']),'role'=>'client','marketing_consent'=>$data['marketing_consent']??false]);
         return response()->json(['userId'=>$user->id,'name'=>$user->name,'message'=>'Customer created.'],201);
     }
@@ -124,9 +124,11 @@ class MessageController extends Controller
         abort_unless($request->user(),401);
         $message->loadMissing('conversation');
         abort_unless($request->user()->role==='admin'||$message->conversation->user_id===$request->user()->id,403);
-        abort_unless($message->attachment_path&&Storage::disk('local')->exists($message->attachment_path),404);
+        abort_unless($message->attachment_path,404);
+        $disk=Storage::disk('local')->exists($message->attachment_path)?Storage::disk('local'):Storage::disk('public');
+        abort_unless($disk->exists($message->attachment_path),404);
 
-        return Storage::disk('local')->response(
+        return $disk->response(
             $message->attachment_path,
             $message->attachment_name ?: 'message-photo.jpg',
             ['Content-Type'=>$message->attachment_mime ?: 'image/jpeg','Cache-Control'=>'private, no-store, max-age=0']
@@ -135,12 +137,13 @@ class MessageController extends Controller
 
     private function payload(Message $message): array
     {
+        $portal=request()->user()?->role==='admin'?'admin':'customer';
         return [
             'id'=>$message->id,
             'from'=>$message->sender->role==='admin'?'support':'customer',
             'text'=>$message->body,
             'attachment'=>$message->attachment_path ? [
-                'url'=>route('messages.attachment',$message,absolute:false),
+                'url'=>route('messages.attachment',$message,absolute:false).'?portal='.$portal,
                 'name'=>$message->attachment_name ?: 'Photo attachment',
                 'mime'=>$message->attachment_mime ?: 'image/jpeg',
             ] : null,

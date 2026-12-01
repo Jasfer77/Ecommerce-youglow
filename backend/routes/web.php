@@ -6,6 +6,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PaymentMethodController;
 use App\Http\Controllers\CustomerFeedbackController;
+use App\Http\Controllers\DiscountController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -13,11 +14,14 @@ use Illuminate\Support\Facades\Storage;
 $serveSeoPage = function (string $filename) {
     $appUrl = rtrim((string) config('app.url'), '/');
     $html = str_replace('{{APP_URL}}', $appUrl, file_get_contents(public_path($filename)));
+    $robotsHeader = config('app.indexable')
+        ? 'index, follow'
+        : 'noindex, nofollow, noarchive';
 
     return response($html, 200, [
         'Content-Type' => 'text/html; charset=UTF-8',
         'Cache-Control' => 'public, max-age=0, must-revalidate',
-        'X-Robots-Tag' => 'index, follow',
+        'X-Robots-Tag' => $robotsHeader,
     ]);
 };
 
@@ -29,7 +33,8 @@ Route::get('/products', fn () => $serveSeoPage('shop.html'));
 
 Route::get('/robots.txt', function () {
     $appUrl = rtrim((string) config('app.url'), '/');
-    $robots = <<<ROBOTS
+    if (config('app.indexable')) {
+        $robots = <<<ROBOTS
 User-agent: *
 Allow: /
 Disallow: /account
@@ -40,6 +45,12 @@ Disallow: /health
 
 Sitemap: {$appUrl}/sitemap.xml
 ROBOTS;
+    } else {
+        $robots = <<<'ROBOTS'
+User-agent: *
+Disallow: /
+ROBOTS;
+    }
 
     return response($robots."\n", 200, [
         'Content-Type' => 'text/plain; charset=UTF-8',
@@ -80,7 +91,7 @@ XML;
 
 Route::get('/account', function () {
     $html = file_get_contents(public_path('account.html'));
-    $html = str_replace(['account-modern.css?v=35','account.js?v=60'], ['account-modern.css?v=61','account.js?v=61'], $html);
+    $html = str_replace(['account-modern.css?v=35','account.js?v=61','data.js?v=10','styles.css'], ['account-modern.css?v=68','account.js?v=74','data.js?v=12','styles.css?v=3'], $html);
     return response($html, 200, [
         'Content-Type' => 'text/html; charset=UTF-8',
         'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
@@ -116,7 +127,10 @@ Route::get('/csrf-token', function () {
 
 Route::prefix('api')->group(function () {
     Route::get('products', [ProductController::class, 'index']);
+    Route::get('products/{product}/image', [ProductController::class, 'image'])->name('products.image');
     Route::get('feedback', [CustomerFeedbackController::class, 'index']);
+    Route::get('feedback/{feedback}/photos/{index}', [CustomerFeedbackController::class, 'photo'])->whereNumber('index')->name('feedback.photo');
+    Route::post('discounts/quote', [DiscountController::class, 'quote'])->middleware('throttle:20,1');
     Route::post('feedback', [CustomerFeedbackController::class, 'store'])->middleware('throttle:10,1');
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
     Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');

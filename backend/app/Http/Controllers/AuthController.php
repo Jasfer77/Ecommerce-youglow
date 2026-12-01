@@ -42,8 +42,8 @@ class AuthController extends Controller
     public function register(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:120'], 'email' => ['required', 'email', 'max:255', 'unique:users'],
-            'phone' => ['required', 'string', 'max:32'], 'password' => ['required', 'string', 'min:8'],
+            'name' => ['required', 'string', 'min:2', 'max:120', 'regex:/^[\pL\pM][\pL\pM .\'\-]{1,119}$/u'], 'email' => ['required', 'email:rfc', 'max:255', 'unique:users'],
+            'phone' => ['required', 'string', 'regex:/^(?:\+63|0)9(?:[ -]?\d){9}$/'], 'password' => ['required', 'string', 'min:8'],
             'marketing' => ['sometimes', 'boolean'],
         ]);
         $user = User::create(['name'=>$data['name'], 'email'=>$data['email'], 'phone'=>$data['phone'], 'password'=>Hash::make($data['password']), 'role'=>'client', 'marketing_consent'=>$data['marketing'] ?? false]);
@@ -104,15 +104,16 @@ class AuthController extends Controller
     public function update(Request $request, ImageStorageService $images): JsonResponse
     {
         abort_unless($request->user(), 401);
+        $request->merge(['marketing'=>$request->boolean('marketing')]);
         $data=$request->validate([
-            'name'=>['required','string','max:120'],
-            'email'=>['required','email','unique:users,email,'.$request->user()->id],
-            'phone'=>['nullable','string','max:32'],
-            'address'=>['nullable','string','max:1000'],
-            'landmark'=>['nullable','string','max:255'],
+            'name'=>['required','string','min:2','max:120','regex:/^[\pL\pM][\pL\pM .\'\-]{1,119}$/u'],
+            'email'=>['required','email:rfc','max:255','unique:users,email,'.$request->user()->id],
+            'phone'=>['nullable','string','regex:/^(?:\+63|0)9(?:[ -]?\d){9}$/'],
+            'address'=>['nullable','string','min:8','max:1000','regex:/\pL/u'],
+            'landmark'=>['nullable','string','min:3','max:255','regex:/\pL/u'],
             'profile_photo'=>['nullable',File::image()->types(['jpg','jpeg','png','webp'])->max(5*1024)],
             'remove_profile_photo'=>['sometimes','boolean'],
-            'marketing'=>['sometimes','boolean'],
+            'marketing'=>['required','boolean'],
         ]);
         $user=$request->user();
         $oldPhoto=$user->profile_photo_path;
@@ -138,9 +139,11 @@ class AuthController extends Controller
     {
         $user=$request->user();
         abort_unless($user,401);
-        abort_unless($user->profile_photo_path&&Storage::disk('local')->exists($user->profile_photo_path),404);
+        abort_unless($user->profile_photo_path,404);
+        $disk=Storage::disk('local')->exists($user->profile_photo_path)?Storage::disk('local'):Storage::disk('public');
+        abort_unless($disk->exists($user->profile_photo_path),404);
 
-        $response=response()->file(Storage::disk('local')->path($user->profile_photo_path),[
+        $response=response()->file($disk->path($user->profile_photo_path),[
             'Content-Type'=>'image/jpeg',
             'Content-Disposition'=>'inline; filename="profile-photo.jpg"',
         ]);
@@ -160,6 +163,6 @@ class AuthController extends Controller
     private function member(User $user): array
     {
         $completed=$user->orders()->where('delivery_status','delivered')->count();
-        return ['id'=>'C-'.$user->id,'name'=>$user->name,'email'=>$user->email,'phone'=>$user->phone,'address'=>$user->address,'landmark'=>$user->landmark,'profilePhotoUrl'=>$user->profile_photo_path?'/api/auth/profile-photo':null,'role'=>$user->role,'marketing'=>$user->marketing_consent,'completedOrders'=>$completed,'totalSpend'=>(float)$user->orders()->where('delivery_status','delivered')->sum('total_amount'),'segment'=>$user->customerSegment()];
+        return ['id'=>'C-'.$user->id,'name'=>$user->name,'email'=>$user->email,'phone'=>$user->phone,'address'=>$user->address,'landmark'=>$user->landmark,'profilePhotoUrl'=>$user->profile_photo_path?'/api/auth/profile-photo?portal=customer':null,'role'=>$user->role,'marketing'=>$user->marketing_consent,'completedOrders'=>$completed,'totalSpend'=>(float)$user->orders()->where('delivery_status','delivered')->sum('total_amount'),'segment'=>$user->customerSegment()];
     }
 }

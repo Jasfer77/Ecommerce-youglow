@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Discount;
 use App\Models\User;
+use App\Services\CheckoutService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -11,6 +12,13 @@ use Illuminate\Validation\ValidationException;
 
 class DiscountController extends Controller
 {
+    public function quote(Request $request, CheckoutService $checkout): JsonResponse
+    {
+        abort_unless($request->user()?->role==='client',401,'Sign in as a customer to apply a promo code.');
+        $data=$request->validate(['code'=>['required','string','max:40'],'items'=>['required','array','min:1'],'items.*.id'=>['required','integer','exists:products,id'],'items.*.quantity'=>['required','integer','min:1']]);
+        return response()->json($checkout->quoteDiscount($data['items'],$request->user(),$data['code']));
+    }
+
     public function index(Request $request): JsonResponse
     {
         $this->admin($request);
@@ -23,7 +31,7 @@ class DiscountController extends Controller
     {
         $this->admin($request);
         $data = $this->validated($request);
-        $customerIds = $data['customer_ids'];
+        $customerIds = $data['customer_ids'] ?? [];
         unset($data['customer_ids']);
         $data['code'] = strtoupper($data['code']);
         $data['target'] = 'assigned';
@@ -41,7 +49,7 @@ class DiscountController extends Controller
     {
         $this->admin($request);
         $data = $this->validated($request, $discount);
-        $customerIds = $data['customer_ids'];
+        $customerIds = $data['customer_ids'] ?? [];
         unset($data['customer_ids']);
         $data['code'] = strtoupper($data['code']);
         $data['target'] = 'assigned';
@@ -72,7 +80,7 @@ class DiscountController extends Controller
             'minimum_order_value' => ['nullable', 'numeric', 'min:0'],
             'expires_at' => ['nullable', 'date', 'after_or_equal:today'],
             'is_active' => ['sometimes', 'boolean'],
-            'customer_ids' => ['required', 'array', 'min:1'],
+            'customer_ids' => ['sometimes', 'array'],
             'customer_ids.*' => ['integer', Rule::exists('users', 'id')->where('role', 'client')],
         ]);
 

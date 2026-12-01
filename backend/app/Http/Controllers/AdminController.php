@@ -28,9 +28,9 @@ class AdminController extends Controller
     {
         $this->authorizeAdmin($request);
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['nullable', 'string', 'max:32'],
+            'name' => ['required', 'string', 'min:2', 'max:120', 'regex:/^[\pL\pM][\pL\pM .\'\-]{1,119}$/u'],
+            'email' => ['required', 'email:rfc', 'max:255', 'unique:users,email'],
+            'phone' => ['nullable', 'string', 'regex:/^(?:\+63|0)9(?:[ -]?\d){9}$/'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
@@ -50,9 +50,9 @@ class AdminController extends Controller
         $this->authorizeAdmin($request);
         abort_unless($admin->role === 'admin', 404);
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($admin->id)],
-            'phone' => ['nullable', 'string', 'max:32'],
+            'name' => ['required', 'string', 'min:2', 'max:120', 'regex:/^[\pL\pM][\pL\pM .\'\-]{1,119}$/u'],
+            'email' => ['required', 'email:rfc', 'max:255', Rule::unique('users', 'email')->ignore($admin->id)],
+            'phone' => ['nullable', 'string', 'regex:/^(?:\+63|0)9(?:[ -]?\d){9}$/'],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
         ]);
         $changes = ['name'=>$data['name'],'email'=>strtolower($data['email']),'phone'=>$data['phone']??null];
