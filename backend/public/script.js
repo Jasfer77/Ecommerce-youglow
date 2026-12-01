@@ -7,6 +7,9 @@ const landingCartCount = document.querySelector("#landingCartCount");
 const landingCartDrawer = document.querySelector("#landingCartDrawer");
 const landingCartBackdrop = document.querySelector("#landingCartBackdrop");
 let landingProducts = [];
+const landingCartStorageKey = "yg-cart";
+// Remove carts created by older versions that persisted between customers.
+localStorage.removeItem(landingCartStorageKey);
 const landingMoney = (value) =>
     new Intl.NumberFormat("en-PH", {
         style: "currency",
@@ -15,7 +18,7 @@ const landingMoney = (value) =>
     }).format(value);
 function getLandingCart() {
     try {
-        return JSON.parse(localStorage.getItem("yg-cart") || "{}") || {};
+        return JSON.parse(sessionStorage.getItem(landingCartStorageKey) || "{}") || {};
     } catch (_) {
         return {};
     }
@@ -42,7 +45,7 @@ function refreshLandingCartCount() {
     landingCartCount.hidden = count === 0;
 }
 function saveLandingCart(cart) {
-    localStorage.setItem("yg-cart", JSON.stringify(cart));
+    sessionStorage.setItem(landingCartStorageKey, JSON.stringify(cart));
     refreshLandingCartCount();
     renderLandingCart();
 }

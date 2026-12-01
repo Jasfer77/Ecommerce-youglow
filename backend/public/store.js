@@ -1,5 +1,7 @@
 const money = value => new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP',maximumFractionDigits:0}).format(value);
-let cart = JSON.parse(localStorage.getItem('yg-cart') || '{}');
+const cartStorageKey='yg-cart';
+localStorage.removeItem(cartStorageKey);
+let cart = JSON.parse(sessionStorage.getItem(cartStorageKey) || '{}');
 let checkoutStep = 1;
 let checkoutPaymentMethods=[];
 let appliedPromo=null;
@@ -11,7 +13,7 @@ try {
   if(cachedCustomer?.name){$('#accountTrigger').setAttribute('aria-label',`Customer profile for ${cachedCustomer.name}`);}
 } catch (_) { localStorage.removeItem('yg-customer-display'); }
 
-function saveCart() { localStorage.setItem('yg-cart',JSON.stringify(cart)); renderCart();if(window.parent!==window)window.parent.postMessage({type:'yg-cart-updated'},location.origin); }
+function saveCart() { sessionStorage.setItem(cartStorageKey,JSON.stringify(cart)); renderCart();if(window.parent!==window)window.parent.postMessage({type:'yg-cart-updated'},location.origin); }
 function escapeHtml(text){const node=document.createElement('div');node.textContent=text??'';return node.innerHTML;}
 async function refreshCatalogAvailability(){
   const latest=await YG_api(`/api/products?stock_check=${Date.now()}`);
@@ -63,35 +65,69 @@ function renderCart() {
 }
 function toggleCart(open) { $('#cartDrawer').classList.toggle('open',open); $('#drawerBackdrop').classList.toggle('open',open); }
 function showToast(message) { $('#toast').textContent=message; $('#toast').classList.add('show'); setTimeout(()=>$('#toast').classList.remove('show'),2500); }
-window.addEventListener('message',async event=>{if(event.origin!==location.origin||event.data?.type!=='yg-open-checkout')return;if(!signedInMember){try{const user=await YG_api('/api/auth/me');if(user.role==='client')signedInMember=user;}catch(_){}}$('#checkoutButton').click();requestAnimationFrame(()=>{if(!$('#checkoutModal').classList.contains('open'))return;const panel=$('.checkout-panel');if(panel)panel.scrollTop=0;const address=$('#checkoutForm [name="address"]');if(address)address.focus({preventScroll:true});if(window.parent!==window)window.parent.postMessage({type:'yg-checkout-opened'},location.origin);});});
-function validateCheckoutStep(step){const invalid=$(`.checkout-step[data-step="${step}"]`).querySelector(':invalid');if(!invalid)return true;invalid.reportValidity();return false;}
-function updateSavedDeliveryChoice(useSaved){
+window.addEventListener('message',async event=>{if(event.origin!==location.origin||event.data?.type!=='yg-open-checkout')return;if(!signedInMember){try{const user=await YG_api('/api/auth/me');if(user.role==='client')signedInMember=user;}catch(_){}}await openStoreCheckout({stockVerified:Boolean(event.data.stockVerified)});requestAnimationFrame(()=>{if(!$('#checkoutModal').classList.contains('open'))return;const panel=$('.checkout-panel');if(panel)panel.scrollTop=0;if(window.parent!==window)window.parent.postMessage({type:'yg-checkout-opened'},location.origin);});});
+let checkoutDeliveryMode='closed';
+function validateCheckoutStep(step){
+  if(step===1&&checkoutDeliveryMode==='closed'){
+    showToast('Confirm your saved address or select Add a different address.');
+    return false;
+  }
+  if(step===1&&checkoutDeliveryMode==='saved'&&!signedInMember?.landmark?.trim()){
+    showToast('Your saved address has no landmark. Select Add a different address to complete the delivery details.');
+    return false;
+  }
+  const invalid=$(`.checkout-step[data-step="${step}"]`).querySelector(':invalid');
+  if(!invalid)return true;
+  invalid.reportValidity();
+  return false;
+}
+function updateSavedDeliveryChoice(mode='closed'){
   const choice=$('#savedDeliveryChoice');
   const toggle=$('#useSavedDelivery');
+  const differentButton=$('#useDifferentDelivery');
+  const differentNote=$('#differentDeliveryNote');
+  const alternateFields=document.querySelectorAll('.alternate-delivery-field');
   const address=$('#checkoutForm [name="address"]');
   const landmark=$('#checkoutForm [name="landmark"]');
-  const hasSaved=Boolean(signedInMember?.address?.trim()&&signedInMember?.landmark?.trim());
+  const region=$('#checkoutForm [name="region"]');
+  const postal=$('#checkoutForm [name="postal"]');
+  const hasSaved=Boolean(signedInMember?.address?.trim());
+  const useSaved=mode==='saved'&&hasSaved;
+  const useAlternate=mode==='alternate';
+  checkoutDeliveryMode=useSaved?'saved':useAlternate?'alternate':'closed';
   choice.hidden=!hasSaved;
-  if(!hasSaved){
-    toggle.checked=false;
-    address.readOnly=false;
-    landmark.readOnly=false;
-    choice.classList.remove('active');
-    return;
-  }
+  differentButton.hidden=false;
+  differentNote.hidden=!useAlternate;
   toggle.checked=useSaved;
+  choice.classList.toggle('active',useSaved);
+  alternateFields.forEach(field=>field.hidden=!useAlternate);
+  differentButton.textContent=useAlternate
+    ?(hasSaved?'Use my saved profile address':'Hide delivery address form')
+    :(hasSaved?'Add a different address':'Add delivery address');
   if(useSaved){
     address.value=signedInMember.address;
-    landmark.value=signedInMember.landmark;
+    landmark.value=signedInMember.landmark||'';
+    region.value=signedInMember.region||region.value||'Cebu / Local';
+    postal.value=signedInMember.postal||postal.value||'';
+    $('#savedDeliverySummary').textContent=`${signedInMember.address}${signedInMember.landmark?` · Landmark: ${signedInMember.landmark}`:''}`;
+  }else if(useAlternate){
+    address.value='';
+    landmark.value='';
+    postal.value='';
   }else{
     address.value='';
     landmark.value='';
+    postal.value='';
   }
-  address.readOnly=useSaved;
-  landmark.readOnly=useSaved;
-  choice.classList.toggle('active',useSaved);
 }
-$('#useSavedDelivery').onchange=event=>updateSavedDeliveryChoice(event.currentTarget.checked);
+$('#useSavedDelivery').onchange=event=>updateSavedDeliveryChoice(event.currentTarget.checked?'saved':'closed');
+$('#useDifferentDelivery').onclick=()=>{
+  if(checkoutDeliveryMode==='alternate'){
+    updateSavedDeliveryChoice($('#savedDeliveryChoice').hidden?'closed':'saved');
+    return;
+  }
+  updateSavedDeliveryChoice('alternate');
+};
 function configureReviewFirstCheckout(){document.querySelector('.checkout-progress').innerHTML='<span class="active">1 Verify address</span><span>2 Confirm request</span>';const paymentStep=document.querySelector('.checkout-step[data-step="2"]');paymentStep.innerHTML='<p class="eyebrow">Final verification</p><h2>Confirm your order and address.</h2><p class="checkout-review-intro">Please verify the recipient, contact number, complete address, and landmark. Only after you confirm these details will the order be sent to the administrator.</p><div id="deliveryReview" class="order-review"></div><div id="orderReview" class="order-review"></div><section class="checkout-promo"><label for="promoCode">Promo code</label><div><input id="promoCode" name="promo_code" maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="Enter your promo code"><button id="applyPromo" type="button">Apply</button></div><p id="promoStatus">Discounts are verified for your customer account.</p></section><label class="consent"><input required type="checkbox"> I confirm that my order, delivery address, contact details, and landmark are complete and correct.</label>';document.querySelector('.checkout-step[data-step="3"]').remove();}
 configureReviewFirstCheckout();
 function productsSubtotal(){return Object.entries(cart).reduce((sum,[id,quantity])=>sum+(products.find(product=>product.id===id)?.price||0)*quantity,0);}
@@ -126,9 +162,11 @@ async function submitOrderRequest(payload){
   setTimeout(()=>{if(window.parent!==window)window.parent.postMessage({type:'yg-open-messages',order:saved.number},location.origin);else location.href=`/account?panel=messages&order=${encodeURIComponent(saved.number)}`;},350);
   return saved;
 }
-$('#checkoutButton').onclick=async()=>{
+async function openStoreCheckout({stockVerified=false}={}){
   if(!Object.keys(cart).length)return showToast('Your bag is empty');
-  try{await refreshCatalogAvailability();}catch(error){showToast(error.message||'Could not verify stock. Please try again.');return;}
+  if(!stockVerified){
+    try{await refreshCatalogAvailability();}catch(error){showToast(error.message||'Could not verify stock. Please try again.');return;}
+  }
   const unavailable=unavailableCartProducts();
   if(unavailable.length){renderProducts();renderCart();toggleCart(true);const first=unavailable[0],product=first.product;showToast(product?.inStock?`Only ${product.availableStock} ${product.name} available. Reduce the cart quantity before checkout.`:`${product?.name||'An item in your cart'} is out of stock. Remove it before checkout.`);return;}
   if(!signedInMember){showToast('Please sign in before confirming your order.');setTimeout(()=>location.href='/account',900);return;}
@@ -143,11 +181,12 @@ $('#checkoutButton').onclick=async()=>{
   form.elements.email.value=signedInMember.email||'';
   form.elements.address.value=signedInMember.address||'';
   form.elements.landmark.value=signedInMember.landmark||'';
-  updateSavedDeliveryChoice(Boolean(signedInMember.address?.trim()&&signedInMember.landmark?.trim()));
-  $('#checkoutAccountNote').innerHTML='<div><b>Verify before sending</b><small>Your order will not reach the administrator until you confirm the address and landmark.</small></div><a href="/account?panel=profile">Update profile</a>';
+  updateSavedDeliveryChoice(signedInMember.address?.trim()?'saved':'closed');
+  $('#checkoutAccountNote').innerHTML='<div><b>Verify before sending</b><small>Confirm your saved address or enter a different address for this order.</small></div>';
   $('#checkoutModal').classList.add('open');
   showStep(1);
-};
+}
+$('#checkoutButton').onclick=()=>openStoreCheckout();
 $('#closeCheckout').onclick=()=>{$('#checkoutModal').classList.remove('open');if(window.parent!==window)window.parent.postMessage({type:'yg-checkout-closed'},location.origin);}; $('#checkoutBack').onclick=()=>showStep(checkoutStep-1);
 $('#checkoutNext').onclick=async()=>{
   if(checkoutStep<2){

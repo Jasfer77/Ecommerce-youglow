@@ -72,7 +72,7 @@
         />
         <link rel="stylesheet" href="styles.css" />
         <link rel="stylesheet" href="page-transition.css?v=1" />
-        <link rel="stylesheet" href="store.css?v=42" />
+        <link rel="stylesheet" href="store.css?v=43" />
         <link rel="stylesheet" href="uniform-interface.css?v=11" />
     </head>
     <body class="store-page">
@@ -193,13 +193,20 @@
                         >
                             <input type="checkbox" id="useSavedDelivery" />
                             <span>
-                                <b>Use my saved delivery address and landmark</b>
-                                <small
-                                    >Keep the delivery details saved in my
-                                    customer profile.</small
-                                >
+                                <b>I confirm my saved delivery address</b>
+                                <small id="savedDeliverySummary"></small>
                             </span>
                         </label>
+                        <button
+                            type="button"
+                            class="different-delivery-button"
+                            id="useDifferentDelivery"
+                        >
+                            Add a different address
+                        </button>
+                        <small class="different-delivery-note" id="differentDeliveryNote" hidden>
+                            This address is used for this order only and will not update your profile.
+                        </small>
                         <div class="form-grid">
                             <label
                                 >Full name<input
@@ -224,7 +231,7 @@
                                     autocomplete="email"
                                     inputmode="email"
                                     placeholder="you@example.com" /></label
-                            ><label class="wide"
+                            ><label class="wide alternate-delivery-field"
                                 >Complete delivery address<textarea
                                     required
                                     name="address"
@@ -232,13 +239,13 @@
                                     placeholder="House/unit, street, barangay and city"
                                 ></textarea>
                             </label>
-                            <label class="wide"
+                            <label class="wide alternate-delivery-field"
                                 >Nearest landmark<input
                                     required
                                     name="landmark"
                                     placeholder="Example: beside the barangay hall or near a known store"
                             /></label>
-                            <label
+                            <label class="alternate-delivery-field"
                                 >Region<select
                                     name="region"
                                     autocomplete="address-level1"
@@ -248,9 +255,8 @@
                                     <option>Metro Manila / Luzon</option>
                                     <option>Mindanao</option>
                                 </select></label
-                            ><label
+                            ><label class="alternate-delivery-field"
                                 >Postal code<input
-                                    required
                                     name="postal"
                                     inputmode="numeric"
                                     autocomplete="postal-code"
@@ -317,6 +323,6 @@
         <div class="toast" id="toast"></div>
         <script src="page-transition.js?v=4"></script>
         <script src="data.js?v=12"></script>
-        <script src="store.js?v=38"></script>
+        <script src="store.js?v=41"></script>
     </body>
 </html>

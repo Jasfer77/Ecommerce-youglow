@@ -223,7 +223,9 @@
 .account-page .portal-nav{top:18px;height:calc(100vh - 36px)}
 .account-browser-panel.active{display:block;height:calc(100vh - 80px);margin:-40px clamp(-48px,-3vw,-24px) -70px -48px}
 .account-browser-panel iframe{display:block;width:100%;height:100%;border:0;background:#fffdf9;opacity:0;transition:opacity .18s ease}.account-browser-panel iframe.account-frame-ready{opacity:1}
-.account-browser-panel.checkout-only{position:fixed;top:0;right:0;bottom:0;left:258px;z-index:100;height:auto;margin:0;background:transparent;opacity:0;pointer-events:none;transition:opacity .18s ease}
+.account-browser-panel.checkout-only{position:fixed;top:0;right:0;bottom:0;left:258px;z-index:100;height:auto;margin:0;background:#f8f2eb;opacity:1;pointer-events:auto;transition:opacity .18s ease}
+.account-browser-panel.checkout-only::before{content:"Preparing your delivery details…";position:absolute;inset:0;z-index:0;display:grid;place-items:center;background:#f8f2eb;color:#604638;font:600 13px var(--font-body);letter-spacing:.08em;text-transform:uppercase}
+.account-browser-panel.checkout-only.checkout-ready::before{display:none}
 .account-browser-panel.checkout-only.checkout-ready{opacity:1;pointer-events:auto}
 .account-browser-panel.checkout-only iframe{background:transparent}
 .portal-nav button[data-account-page]{font-weight:600;color:#f2d5bb}
@@ -793,3 +795,25 @@
 .account-cart-stock-warning{margin-top:7px!important;color:#9a3f31!important;font-size:10px!important;font-weight:600!important;line-height:1.4}
 .account-cart-quantity button:disabled{color:#9b8b82;cursor:not-allowed;opacity:.55}
 .account-cart-summary #accountCheckoutButton:disabled{background:#a89c94!important;color:#fff!important;cursor:not-allowed;opacity:1}
+
+/* Compact order-list details action and floating details card. */
+.order-placed-row{display:flex;align-items:center;gap:12px;min-width:0}
+.order-view-button{flex:0 0 auto;padding:6px 9px;border:1px solid #cdbbae;border-radius:999px;background:#fffaf5;color:#5b4033;font:600 9px var(--font-body);cursor:pointer;white-space:nowrap;transition:background .18s ease,color .18s ease,border-color .18s ease}
+.order-view-button:hover,.order-view-button:focus-visible{border-color:#8c5a3d;background:#8c5a3d;color:#fff;outline:0}
+.customer-order-details-dialog{width:min(500px,calc(100vw - 28px));max-width:none;margin:auto;padding:0;border:0;border-radius:20px;background:#fffaf5;color:var(--customer-ink);box-shadow:0 28px 90px rgba(40,27,21,.3)}
+.customer-order-details-dialog::backdrop{background:rgba(38,29,25,.52);backdrop-filter:blur(3px)}
+.customer-order-details-dialog>section{padding:24px}
+.customer-order-details-dialog header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding-bottom:17px;border-bottom:1px solid var(--customer-line)}
+.customer-order-details-dialog header small{color:var(--customer-accent);font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+.customer-order-details-dialog h3{margin:5px 0 4px;font:28px/1.1 var(--font-display)}
+.customer-order-details-dialog header p{margin:0;color:var(--customer-muted);font-size:11px;text-transform:capitalize}
+.customer-order-details-dialog header button{display:grid;width:36px;height:36px;flex:0 0 auto;place-items:center;padding:0;border:0;border-radius:50%;background:#38271f;color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.customer-order-details-dialog .message-order-details{margin:17px 0 0;padding:0;background:transparent}
+.customer-order-details-dialog .order-detail-item{padding:11px 0}
+.customer-order-details-dialog .order-detail-item b,.customer-order-details-dialog .order-detail-item>strong{font-size:13px}
+.customer-order-details-dialog .order-detail-item small{font-size:10px!important}
+.customer-order-details-dialog .message-order-details dl{gap:9px;margin-top:15px;padding:14px;border-radius:12px;background:#f4ebe3}
+.customer-order-details-dialog .message-order-details dt,.customer-order-details-dialog .message-order-details dd{font-size:11px}
+.customer-order-details-dialog .message-order-details .order-detail-total dd{font:19px var(--font-display)}
+.empty-order-items{margin:0;color:var(--customer-muted);font-size:12px}
+@media(max-width:560px){.order-placed-row{align-items:flex-start;flex-direction:column;gap:7px}.order-view-button{padding:6px 10px}.customer-order-details-dialog{width:calc(100vw - 22px);border-radius:17px}.customer-order-details-dialog>section{padding:19px}.customer-order-details-dialog h3{font-size:23px}}

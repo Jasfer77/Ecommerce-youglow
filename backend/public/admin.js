@@ -373,11 +373,13 @@ renderAdminMessages=async function(){
   knownUnreadCount=clients.reduce((sum,client)=>sum+Number(client.unreadMessages||0),0);
   renderClients();
   const customerOrders=orders.filter(order=>Number(order.userId)===Number(selectedClient.userId));
-  const completedOrders=customerOrders.filter(order=>order.workflowStatus==='completed'||order.deliveryStatus==='delivered');
-  const activeOrder=customerOrders.find(order=>!['completed','cancelled'].includes(order.workflowStatus)&&order.deliveryStatus!=='delivered');
   const timeline=[
     ...list.map(message=>({type:'message',timestamp:Date.parse(message.timestamp)||0,message})),
-    ...completedOrders.map(order=>({type:'completed-order',timestamp:Date.parse(order.completedAt)||0,order}))
+    ...customerOrders.map(order=>{
+      const finished=order.workflowStatus==='completed'||order.deliveryStatus==='delivered';
+      const cancelled=order.workflowStatus==='cancelled'||order.deliveryStatus==='cancelled';
+      return {type:finished?'completed-order':cancelled?'cancelled-order':'active-order',timestamp:Date.parse((finished||cancelled?order.completedAt:order.createdAt)||order.date)||0,order};
+    })
   ].sort((a,b)=>a.timestamp-b.timestamp);
   $('#adminMessages').innerHTML=timeline.map(event=>{
     if(event.type==='message'){
@@ -385,17 +387,24 @@ renderAdminMessages=async function(){
       return `<div class="admin-bubble ${message.from==='support'?'support':''}"><strong class="message-author">${message.from==='support'?'You':escapeHtml(selectedClient.name)}</strong>${renderMessageBody(message)}<small>${escapeHtml(message.time)}</small></div>`;
     }
     const order=event.order;
-    return `<section class="admin-bubble admin-transaction-chat completed-transaction-event"><header><span>Completed order</span><strong>${escapeHtml(order.number)}</strong><small>${escapeHtml(order.completedTime||order.date)}</small></header>${adminOrderDetails(order)}<div class="transaction-total-summary completed-total-summary"><div class="transaction-amount final-amount"><span>Final total</span><strong>${money(order.total)}</strong><small>Delivered and received</small></div></div><p>Transaction completed successfully.</p></section>`;
+    if(event.type==='active-order')return `<div data-admin-active-order="${order.id}"></div>`;
+    const cancelled=event.type==='cancelled-order';
+    return `<section class="admin-bubble admin-transaction-chat completed-transaction-event ${cancelled?'cancelled-transaction-event':''}"><header><span>${cancelled?'Cancelled':'Completed'} order</span><strong>${escapeHtml(order.number)}</strong><small>${escapeHtml(order.completedTime||order.date)}</small></header>${adminOrderDetails(order)}<div class="transaction-total-summary completed-total-summary"><div class="transaction-amount final-amount"><span>Final total</span><strong>${money(order.total)}</strong><small>${cancelled?'Order cancelled':'Delivered and received'}</small></div></div><p>${cancelled?'This transaction remains in the conversation history.':'Transaction completed successfully.'}</p></section>`;
   }).join('')||'<p>No messages yet.</p>';
   document.querySelector('.admin-message-transaction')?.remove();
-  if(activeOrder){
+  timeline.filter(event=>event.type==='active-order').forEach(event=>{
+    const preserved=[...document.querySelectorAll('.admin-message-transaction')];
+    preserved.forEach(panel=>panel.classList.remove('admin-message-transaction'));
+    const allOrders=orders;
+    orders=[event.order];
     renderActiveAdminTransaction();
+    orders=allOrders;
     const transaction=document.querySelector('.admin-message-transaction');
-    if(transaction){
-      transaction.classList.add('admin-bubble','support','admin-transaction-chat','active-transaction-event');
-      $('#adminMessages').appendChild(transaction);
-    }
-  }
+    preserved.forEach(panel=>panel.classList.add('admin-message-transaction'));
+    if(!transaction)return;
+    transaction.classList.add('admin-bubble','support','admin-transaction-chat','active-transaction-event');
+    document.querySelector(`[data-admin-active-order="${event.order.id}"]`)?.replaceWith(transaction);
+  });
   $('#adminMessages').scrollTop=$('#adminMessages').scrollHeight;
   renderFloatingMessages(list);
 };
@@ -412,19 +421,19 @@ let adminRealtimeBusy=false;
 let adminRealtimeState=null;
 async function pollAdminRealtime(){
   if(adminRealtimeTimer)window.clearTimeout(adminRealtimeTimer);
-  const delay=document.hidden?15000:4000;
+  const delay=document.hidden?5000:2000;
   if(adminRealtimeBusy){adminRealtimeTimer=window.setTimeout(pollAdminRealtime,delay);return;}
   adminRealtimeBusy=true;
   try{
-    const state=await YG_api('/api/notifications/state');
+    const state=await YG_api(`/api/notifications/state?poll=${Date.now()}`);
     const previous=adminRealtimeState;
     adminRealtimeState=state;
     const notificationTotal=Number(state.unreadMessages||0)+Number(state.pendingOrders||0);
     $('#notificationsButton').dataset.count=notificationTotal||'';
     $('#notificationsButton').classList.toggle('has-notifications',notificationTotal>0);
     if(previous){
-      const ordersChanged=state.ordersVersion!==previous.ordersVersion;
-      const messagesChanged=state.messagesVersion!==previous.messagesVersion;
+      const ordersChanged=state.ordersVersion!==previous.ordersVersion||Number(state.pendingOrders)!==Number(previous.pendingOrders);
+      const messagesChanged=state.messagesVersion!==previous.messagesVersion||Number(state.unreadMessages)!==Number(previous.unreadMessages);
       if(ordersChanged)await loadOrders();
       if(messagesChanged){
         await loadClients(true);

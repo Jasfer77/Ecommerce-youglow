@@ -271,6 +271,10 @@ html.inside-customer-account .checkout-step.active{animation:checkout-focus-in .
 .saved-delivery-choice span{display:grid;gap:3px}
 .saved-delivery-choice b{color:#402c23;font-size:13px;font-weight:600}
 .saved-delivery-choice small{color:#75645a;font-size:11px;line-height:1.45}
+.different-delivery-button{display:inline-flex;align-items:center;margin:-8px 0 20px;padding:8px 0;border:0;border-bottom:1px solid #76513c;background:transparent;color:#624332;font:600 11px "DM Sans",sans-serif;cursor:pointer}
+.different-delivery-button[hidden],.different-delivery-note[hidden],.alternate-delivery-field[hidden]{display:none!important}
+.different-delivery-note{display:block;margin:-10px 0 20px;color:#75645a;font-size:11px;line-height:1.5}
+@media(max-width:560px){.different-delivery-button{min-height:40px;margin-top:-6px;font-size:12px}.different-delivery-note{font-size:11px}}
 .form-grid input[readonly],.form-grid textarea[readonly]{background:#f6f0e9;color:#4b3a31;cursor:not-allowed}
 /* Inventory availability states. */
 .catalog-card.is-out-of-stock .catalog-image img{filter:grayscale(.35);opacity:.72}
