@@ -132,7 +132,7 @@ Route::prefix('api')->group(function () {
     Route::get('feedback/{feedback}/photos/{index}', [CustomerFeedbackController::class, 'photo'])->whereNumber('index')->name('feedback.photo');
     Route::post('discounts/quote', [DiscountController::class, 'quote'])->middleware('throttle:20,1');
     Route::post('feedback', [CustomerFeedbackController::class, 'store'])->middleware('throttle:10,1');
-    Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+    Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:portal-login');
     Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
     Route::post('auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:3,1');
     Route::post('auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');

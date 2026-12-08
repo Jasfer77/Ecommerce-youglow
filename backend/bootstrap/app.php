@@ -14,6 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Hostinger serves the application behind its CDN. Trust the forwarding
+        // headers so rate limits use the visitor IP instead of the shared edge IP.
+        $middleware->trustProxies(at: '*');
         $middleware->append(SecurityHeaders::class);
         $middleware->appendToGroup('web', ResolvePortalUser::class);
         $middleware->alias([
