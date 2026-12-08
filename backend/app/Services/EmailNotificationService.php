@@ -14,7 +14,7 @@ class EmailNotificationService
     public function adminsForOrder(Order $order, string $title, string $message): void
     {
         Notification::send(
-            User::where('role', 'admin')->whereNotNull('email')->get(),
+            $this->storeAdministrators(),
             new OrderActivityNotification(
                 $order->order_number,
                 $title,
@@ -45,7 +45,7 @@ class EmailNotificationService
     public function adminsForMessage(User $customer, string $message): void
     {
         Notification::send(
-            User::where('role', 'admin')->whereNotNull('email')->get(),
+            $this->storeAdministrators(),
             new SupportMessageNotification(
                 $customer->name,
                 Str::limit(trim($message), 180),
@@ -65,5 +65,13 @@ class EmailNotificationService
             Str::limit(trim($message), 180),
             url('/account?panel=messages'),
         ));
+    }
+
+    private function storeAdministrators()
+    {
+        return User::where('role', 'admin')
+            ->where('is_developer', false)
+            ->whereNotNull('email')
+            ->get();
     }
 }

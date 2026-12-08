@@ -14,7 +14,11 @@ class AdminController extends Controller
     {
         $this->authorizeAdmin($request);
 
-        return response()->json(User::where('role', 'admin')->orderBy('name')->get()->map(fn (User $admin) => [
+        return response()->json(User::where('role', 'admin')
+            ->where('is_developer', false)
+            ->orderBy('name')
+            ->get()
+            ->map(fn (User $admin) => [
             'id' => $admin->id,
             'name' => $admin->name,
             'email' => $admin->email,
@@ -49,6 +53,7 @@ class AdminController extends Controller
     {
         $this->authorizeAdmin($request);
         abort_unless($admin->role === 'admin', 404);
+        abort_if($admin->is_developer && ! $request->user()->is_developer, 404);
         $data = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:120', 'regex:/^[\pL\pM][\pL\pM .\'\-]{1,119}$/u'],
             'email' => ['required', 'email:rfc', 'max:255', Rule::unique('users', 'email')->ignore($admin->id)],

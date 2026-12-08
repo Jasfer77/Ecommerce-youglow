@@ -24,6 +24,7 @@ class User extends Authenticatable
         'email',
         'phone',
         'role',
+        'is_developer',
         'address',
         'landmark',
         'profile_photo_path',
@@ -52,6 +53,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'marketing_consent' => 'boolean',
+            'is_developer' => 'boolean',
         ];
     }
 

@@ -10,7 +10,10 @@ use Illuminate\Validation\Rules\Password;
 
 class CreateAdmin extends Command
 {
-    protected $signature = 'app:create-admin {email : Administrator email address} {--name= : Administrator display name}';
+    protected $signature = 'app:create-admin
+        {email : Administrator email address}
+        {--name= : Administrator display name}
+        {--developer : Mark this as a protected developer administrator}';
 
     protected $description = 'Create or securely update an administrator account';
 
@@ -45,7 +48,12 @@ class CreateAdmin extends Command
 
         User::updateOrCreate(
             ['email' => $email],
-            ['name' => $name, 'role' => 'admin', 'password' => Hash::make($password)]
+            [
+                'name' => $name,
+                'role' => 'admin',
+                'is_developer' => (bool) $this->option('developer'),
+                'password' => Hash::make($password),
+            ]
         );
 
         $this->info('Administrator account is ready.');
