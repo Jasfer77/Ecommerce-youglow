@@ -115,3 +115,71 @@
   .admin-page #crm .mobile-chat-back {display: grid; place-items: center; position: absolute; left: 10px;}
   #inboxToggleList {display: none;}
 }
+.admin-page #crm {
+  --inbox-text: #302820;
+  --inbox-muted: #695d54;
+  --inbox-interactive: #604635;
+  --inbox-light: #f1e9e2;
+  --inbox-hover: #eadbd0;
+}
+
+.admin-page #crm :is(.admin-transaction-chat, .admin-message-transaction) {
+  color: var(--inbox-text) !important;
+  background: var(--inbox-light) !important;
+}
+.admin-page #crm .admin-transaction-chat :is(strong, .admin-order-item b, input) {
+  color: var(--inbox-text) !important;
+}
+.admin-page #crm .admin-transaction-chat :is(p, label, small, .transaction-amount span, .admin-order-item span) {
+  color: var(--inbox-muted) !important;
+  opacity: 1;
+}
+.admin-page #crm .admin-transaction-chat > header small {
+  background: var(--inbox-hover);
+  color: var(--inbox-interactive) !important;
+}
+.admin-page #crm .transaction-disclosure > summary {
+  padding: 8px 10px;
+  margin-block: 4px;
+  border-radius: 8px;
+  background: var(--inbox-light);
+  color: var(--inbox-interactive);
+  font-size: .8rem;
+  font-weight: 700;
+}
+.admin-page #crm .transaction-disclosure > summary::marker {
+  color: var(--inbox-interactive);
+}
+.admin-page #crm .transaction-disclosure[open] > summary,
+.admin-page #crm .transaction-disclosure > summary:is(:hover,:active),
+.admin-page #crm .admin-transaction-chat .transaction-secondary:is(:hover,:active) {
+  background: var(--inbox-hover);
+  color: var(--inbox-interactive) !important;
+}
+.admin-page #crm .transaction-disclosure > summary:focus-visible,
+.admin-page #crm .admin-transaction-chat :is(button,input):focus-visible {
+  outline: 2px solid var(--inbox-interactive);
+  outline-offset: 2px;
+}
+.admin-page #crm .admin-transaction-chat button:not(.transaction-secondary) {
+  background: var(--inbox-interactive);
+  color: #fff !important;
+}
+.admin-page #crm .admin-transaction-chat button:not(.transaction-secondary):is(:hover,:active):not(:disabled) {
+  background: var(--inbox-text);
+}
+.admin-page #crm .admin-transaction-chat .transaction-secondary,
+.admin-page #crm .admin-transaction-chat button:disabled {
+  background: var(--inbox-light);
+  color: var(--inbox-interactive) !important;
+  opacity: 1;
+}
+.admin-page #crm .admin-transaction-chat button:disabled {
+  color: var(--inbox-muted) !important;
+  cursor: default;
+}
+.admin-page #crm :is(.inbox-client-copy,.inbox-client-meta,.inbox-date,.internal-warning) small,
+.admin-page #crm :is(.inbox-date,.internal-warning,#clientContact) {
+  color: var(--inbox-muted) !important;
+  opacity: 1;
+}

@@ -1,0 +1,129 @@
+.admin-page .feedback-panel {min-width: 0;}
+.admin-page .feedback-upload {width: 100%; margin-block: 8px;}
+.admin-page .feedback-view-all {width: 100%; margin-top: 12px;}
+.admin-page .feedback-counts {display: flex; flex-wrap: wrap; gap: 6px;}
+.admin-page .feedback-counts span {
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: #f1e9e2;
+  color: #604635;
+  font-size: .75rem;
+}
+.admin-page .feedback-panel .dashboard-feedback-list {
+  display: block;
+  min-width: 0;
+  max-block-size: 320px;
+  overflow: auto;
+}
+.admin-page :is(.feedback-panel, .review-dialog) .dashboard-feedback-item {
+  color: #302820;
+  overflow-wrap: anywhere;
+}
+.admin-page :is(.feedback-panel, .review-dialog) .dashboard-feedback-item :is(p,small) {
+  color: #695d54;
+}
+.admin-page :is(.feedback-panel, .review-dialog) .feedback-review-action {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 0 !important;
+  margin-top: 8px;
+  background: transparent !important;
+}
+.admin-page :is(.feedback-panel, .review-dialog) .feedback-review-action b {
+  color: #604635 !important;
+}
+.admin-page :is(.feedback-panel, .review-dialog) .feedback-review-action button {
+  border: 1px solid var(--admin-line);
+  border-radius: 999px;
+  padding: 5px 11px;
+  background: #f1e9e2;
+  color: #604635 !important;
+}
+.admin-page dialog.review-dialog {
+  box-sizing: border-box;
+  width: min(520px, calc(100% - 24px));
+  max-width: 520px;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: clamp(16px, 5vw, 25px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--admin-line);
+  border-radius: 18px;
+  background: var(--admin-surface, #fdfaf6);
+  color: #302820;
+  box-shadow: 0 18px 54px #30282040;
+}
+.admin-page dialog.review-dialog:not([open]) {display: none;}
+.admin-page dialog.review-dialog::backdrop {background: #30282073;}
+.review-dialog-header {display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px;}
+.review-dialog-header h2 {margin: 0; font-size: 1.35rem;}
+.review-dialog-header p {margin: 6px 0 0; color: #695d54; font-size: .85rem; line-height: 1.5;}
+.review-close, .review-photo-previews button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #f1e9e2;
+  color: #604635;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+.review-form {display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px;}
+.review-form label {display: block; color: #302820; font-weight: 700; font-size: .85rem;}
+.review-form :is(input:not([type=file]),textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 7px;
+  padding: 10px 12px;
+  border: 1px solid var(--admin-line);
+  border-radius: 9px;
+  background: #fff;
+  color: #302820;
+  font: inherit;
+}
+.review-form textarea {resize: vertical;}
+.review-dropzone {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-block: 6px;
+  padding: 14px 10px;
+  border: 1px dashed #856854;
+  border-radius: 10px;
+  background: #f1e9e2;
+  color: #695d54;
+  font-size: .8rem;
+}
+.review-dropzone.is-dragging {background: #e9d7c7;}
+.review-dropzone button {
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: #604635;
+  color: #fff;
+  cursor: pointer;
+}
+.review-photos-field small {color: #695d54;}
+.review-photo-previews {display: flex; flex-wrap: wrap; gap: 9px; margin-top: 8px;}
+.review-photo-previews figure {margin: 0; position: relative;}
+.review-photo-previews img {display: block; width: 76px; height: 76px; object-fit: cover; border-radius: 8px;}
+.review-photo-previews button {position: absolute; right: 3px; top: 3px; width: 28px; height: 28px;}
+.review-dialog-actions {display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 10px;}
+.review-form-error {color: #842f27; margin: 5px 0 0;}
+.admin-page :is(.review-dialog,.feedback-panel) :focus-visible {outline: 2px solid #604635; outline-offset: 3px;}
+.review-dialog button:disabled {cursor: wait; opacity: .7;}
+@media (max-width: 400px) {
+  .review-dialog-actions > button {width: 100%;}
+}
