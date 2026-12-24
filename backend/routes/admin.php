@@ -37,5 +37,6 @@ Route::prefix('api')->middleware('admin.portal')->group(function () {
     Route::delete('discounts/{discount}', [DiscountController::class, 'destroy']);
 
     Route::get('admin-feedback', [CustomerFeedbackController::class, 'adminIndex']);
+    Route::post('admin-feedback', [CustomerFeedbackController::class, 'store'])->middleware('throttle:10,1');
     Route::patch('admin-feedback/{feedback}', [CustomerFeedbackController::class, 'moderate']);
 });

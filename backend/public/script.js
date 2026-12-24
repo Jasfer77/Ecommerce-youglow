@@ -388,14 +388,14 @@ const safeFeedbackText = (value) =>
             })[character],
     );
 const feedbackCard = (item, expanded = false) =>
-    `<article class="customer-feedback-card${expanded ? " expanded-review" : " reveal"}"><span class="feedback-stars" aria-label="${item.rating} out of 5 stars">★ ${Number(item.rating).toFixed(1)}</span>${item.photos?.length ? `<div class="public-feedback-photos">${item.photos.slice(0, 3).map((url, index) => `<a href="${safeFeedbackText(url)}" target="_blank" rel="noopener"><img src="${safeFeedbackText(url)}" alt="Customer review photo ${index + 1}" loading="lazy"></a>`).join("")}</div>` : ""}<blockquote>“${safeFeedbackText(item.comment)}”</blockquote><footer><strong>${safeFeedbackText(item.customer)}</strong><small>${safeFeedbackText(item.date || "Verified customer")}</small></footer></article>`;
+    `<article class="customer-feedback-card${expanded ? " expanded-review" : " reveal"}">${item.photos?.length ? `<div class="public-feedback-photos">${item.photos.slice(0, 3).map((url, index) => `<a href="${safeFeedbackText(url)}" target="_blank" rel="noopener"><img src="${safeFeedbackText(url)}" alt="Customer review photo ${index + 1}" loading="lazy"></a>`).join("")}</div>` : ""}${item.comment ? `<blockquote>“${safeFeedbackText(item.comment)}”</blockquote>` : ""}<footer><strong>${safeFeedbackText(item.customer)}</strong><small>${safeFeedbackText(item.date || "Verified customer")}</small></footer></article>`;
 fetch("/api/feedback")
     .then((response) => (response.ok ? response.json() : Promise.reject()))
     .then((feedback) => {
         if (!feedbackHost) return;
         if (!feedback.length) {
             feedbackHost.innerHTML =
-                '<article class="feedback-empty"><span>♡</span><h3>Share your experience</h3><p>Approved customer feedback will appear here.</p></article>';
+                '<article class="feedback-empty"><span>♡</span><h3>Customer reviews</h3><p>Approved customer feedback will appear here.</p></article>';
             return;
         }
         feedbackHost.innerHTML = feedback

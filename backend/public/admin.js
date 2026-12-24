@@ -37,7 +37,7 @@ function renderDashboardFeedback(){
   const container=$('#dashboardFeedback');
   if(!container)return;
   const pending=feedback.filter(entry=>!entry.approved),approved=feedback.filter(entry=>entry.approved),ordered=[...pending,...approved];
-  container.innerHTML=ordered.length?ordered.map(entry=>`<article class="dashboard-feedback-item ${entry.approved?'approved':'pending'}"><div class="feedback-review-head"><strong>${escapeHtml(entry.customer||'Customer')}</strong><span>${'★'.repeat(Math.max(0,Math.min(5,Number(entry.rating)||0)))}</span></div><small>${escapeHtml(entry.orderNumber||'Verified order')} · ${escapeHtml(entry.date||'')}</small><p>“${escapeHtml(entry.comment||'Thank you for your feedback.')}”</p>${entry.photos?.length?`<div class="feedback-review-photos">${entry.photos.map((url,index)=>`<a href="${escapeHtml(url)}" target="_blank" rel="noopener"><img src="${escapeHtml(url)}" alt="Customer review photo ${index+1}"></a>`).join('')}</div>`:''}<div class="feedback-review-action"><b>${entry.approved?'Published':'Pending'}</b><button type="button" data-feedback-moderate="${entry.id}" data-approved="${entry.approved?'0':'1'}">${entry.approved?'Hide':'Publish'}</button></div></article>`).join(''):'<p class="empty-admin-state">No customer feedback yet.</p>';
+  container.innerHTML=ordered.length?ordered.map(entry=>`<article class="dashboard-feedback-item ${entry.approved?'approved':'pending'}"><div class="feedback-review-head"><strong>${escapeHtml(entry.customer||'Customer')}</strong></div><small>${escapeHtml(entry.orderNumber||'Uploaded review')} · ${escapeHtml(entry.date||'')}</small>${entry.comment ? `<p>“${escapeHtml(entry.comment)}”</p>` : ''}${entry.photos?.length?`<div class="feedback-review-photos">${entry.photos.map((url,index)=>`<a href="${escapeHtml(url)}" target="_blank" rel="noopener"><img src="${escapeHtml(url)}" alt="Customer review photo ${index+1}"></a>`).join('')}</div>`:''}<div class="feedback-review-action"><b>${entry.approved?'Published':'Pending'}</b><button type="button" data-feedback-moderate="${entry.id}" data-approved="${entry.approved?'0':'1'}">${entry.approved?'Hide':'Publish'}</button></div></article>`).join(''):'<p class="empty-admin-state">No customer feedback yet.</p>';
   container.querySelectorAll('[data-feedback-moderate]').forEach(button=>button.onclick=async()=>{const approved=button.dataset.approved==='1';button.disabled=true;button.textContent=approved?'Publishing…':'Hiding…';try{await YG_api(`/api/admin-feedback/${button.dataset.feedbackModerate}`,{method:'PATCH',body:JSON.stringify({approved})});toast(approved?'Feedback published':'Feedback hidden from the storefront');await loadFeedback();}catch(error){button.disabled=false;button.textContent=approved?'Publish':'Hide';toast(error.message);}});
 }
 function renderInventoryPie(){
@@ -164,6 +164,29 @@ function renderOrders(){
 }
 document.addEventListener('click',event=>{if(event.target.closest('.order-actions-menu'))return;document.querySelectorAll('[data-order-actions-menu]').forEach(menu=>menu.hidden=true);document.querySelectorAll('[data-order-actions]').forEach(button=>button.setAttribute('aria-expanded','false'));});
 async function loadOrders(){try{orders=await YG_api('/api/orders');renderOrders();renderMetrics();}catch(error){toast(error.message);}}
+$('#manualReviewForm')?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  const payload = new FormData(form);
+  const photos = [...form.elements['photos[]'].files];
+  if (photos.length > 3 || photos.some(photo => photo.size > 5 * 1024 * 1024)) {
+    toast('Choose up to 3 photos, no larger than 5 MB each.');
+    return;
+  }
+  if (!photos.length) payload.delete('photos[]');
+  button.disabled = true;
+  try {
+    await YG_api('/api/admin-feedback', {method: 'POST', body: payload});
+    form.reset();
+    toast('Review saved. Select Publish to show it on the storefront.');
+    await loadFeedback();
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
 async function loadFeedback(){try{feedback=await YG_api('/api/admin-feedback');renderDashboardFeedback();}catch(error){feedback=[];renderDashboardFeedback();}}
 function updateInboxBadges(){const unread=clients.reduce((sum,client)=>sum+Number(client.unreadMessages||0),0);['#inboxBadge','#floatingMessageBadge'].forEach(selector=>{const badge=$(selector);badge.textContent=unread;badge.hidden=unread===0;});}
 function openCustomerModal(){$('#customerForm').reset();$('#customerModal').classList.add('open');document.body.style.overflow='hidden';setTimeout(()=>$('#customerForm').elements.name.focus(),50);}

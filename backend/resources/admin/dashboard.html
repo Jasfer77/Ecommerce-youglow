@@ -66,6 +66,16 @@
         </article>
         <article class="panel feedback-panel">
           <div class="panel-head"><div><p class="eyebrow">Community</p><h2>Customer feedback</h2></div></div>
+          <details>
+            <summary>Upload review</summary>
+            <form id="manualReviewForm" class="editor-form">
+              <label>Display name <input name="customer_name" maxlength="120" placeholder="e.g. Mia S." required></label>
+              <label>Review text <textarea name="comment" maxlength="1000"></textarea></label>
+              <label>Review photos <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple></label>
+              <small>Up to 3 photos, 5 MB each. Add review text or at least one photo. Use only material cleared for public sharing.</small>
+              <button type="submit">Save unpublished review</button>
+            </form>
+          </details>
           <div class="dashboard-feedback-list" id="dashboardFeedback"><p class="empty-admin-state">Loading customer feedback…</p></div>
         </article>
       </div>
@@ -252,6 +262,6 @@
   </div>
   <script>window.YG_PORTAL='admin';</script>
   <script src="/data.js?v=12"></script>
-  <script src="/admin.js?v=78"></script>
+  <script src="/admin.js?v=79"></script>
 </body>
 </html>
