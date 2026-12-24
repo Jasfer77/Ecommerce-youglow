@@ -9,6 +9,39 @@ let knownUnreadCount=0;
 let activeOrderFolder='pending';
 let activeReportFolder='sales';
 let messageClientQuery='';
+let inboxFilter = 'all';
+let renderedChatId = null;
+
+function inboxDate(timestamp, timeOnly = false) {
+  const date = new Date(timestamp);
+  if (!timestamp || Number.isNaN(date.getTime())) return '';
+  if (timeOnly) return date.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (date.toDateString() === new Date().toDateString()) return 'Today';
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  return date.toLocaleDateString([], {month:'short', day:'numeric', year:'numeric'});
+}
+
+function inboxClients() {
+  const query = messageClientQuery.trim().toLowerCase();
+  return clients.filter(client =>
+    (inboxFilter !== 'all' || client.lastMessageAt || client.unreadMessages || query) &&
+    (inboxFilter !== 'unread' || client.unreadMessages) &&
+    [client.name, client.email, client.phone, client.lastMessage].some(value => String(value || '').toLowerCase().includes(query))
+  ).sort((a,b) => inboxFilter === 'clients' ? a.name.localeCompare(b.name) : (Date.parse(b.lastMessageAt)||0) - (Date.parse(a.lastMessageAt)||0));
+}
+
+function inboxClientRow(client) {
+  const active = client.userId === selectedClient?.userId;
+  const date = inboxDate(client.lastMessageAt);
+  const initials = client.name.split(' ').map(part=>part[0]).slice(0,2).join('');
+  return `<button type="button" class="client-card ${active?'active':''}" aria-current="${active}" data-client="${client.userId}">
+    <span>${escapeHtml(initials)}</span><div class="inbox-client-copy"><strong>${escapeHtml(client.name)}</strong>
+    <small>${escapeHtml(client.lastMessage || client.segment + ' client')}</small></div>
+    <div class="inbox-client-meta"><small>${escapeHtml(date === 'Today' ? inboxDate(client.lastMessageAt,true) : date)}</small>
+    ${client.unreadMessages ? `<b aria-label="${client.unreadMessages} unread">${client.unreadMessages}</b>` : ''}</div></button>`;
+}
 const productsPerPage=10;
 const adminItemsPerPage=10;
 const money=value=>new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP',maximumFractionDigits:0}).format(value||0);
@@ -217,7 +250,7 @@ function openAdministratorModal(admin=null){const form=$('#administratorForm');f
 function closeAdministratorModal(){$('#administratorModal').classList.remove('open');document.body.style.overflow='';}
 $('#addAdministrator').onclick=openAdministratorModal;$('#closeAdministratorModal').onclick=closeAdministratorModal;$('#cancelAdministrator').onclick=closeAdministratorModal;$('#administratorModal').onclick=event=>{if(event.target===$('#administratorModal'))closeAdministratorModal();};
 $('#administratorForm').onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('[type="submit"]'),data=new FormData(form),adminId=data.get('id'),password=data.get('password');if(password!==data.get('password_confirmation'))return toast('Passwords do not match');const payload={name:data.get('name').trim(),email:data.get('email').trim().toLowerCase(),phone:data.get('phone').trim(),password,password_confirmation:data.get('password_confirmation')};button.disabled=true;button.textContent='Saving…';try{const saved=await YG_api(adminId?`/api/admins/${adminId}`:'/api/admins',{method:adminId?'PUT':'POST',body:JSON.stringify(payload)});closeAdministratorModal();await loadAdministrators();toast(adminId?`${saved.name} updated`:`${saved.name} added as an administrator`);}catch(error){toast(error.message);}finally{button.disabled=false;button.textContent=adminId?'Save changes':'Create administrator';}};
-function renderClients(){updateInboxBadges();const directory=$('#customerDirectory'),inbox=$('#clientListRows'),query=messageClientQuery.trim().toLowerCase(),matchedClients=query?clients.filter(client=>[client.name,client.email,client.phone].some(value=>String(value||'').toLowerCase().includes(query))):clients;customerPage=Math.min(customerPage,Math.max(1,Math.ceil(clients.length/adminItemsPerPage)));if(!clients.length){directory.innerHTML='<p class="empty-admin-state">No registered customers yet.</p>';inbox.innerHTML='<p class="client-search-empty">No customer conversations yet.</p>';renderListPagination('customerPagination',0,1,()=>{});return;}const visibleCustomers=clients.slice((customerPage-1)*adminItemsPerPage,customerPage*adminItemsPerPage);directory.innerHTML=visibleCustomers.map(client=>`<article class="customer-directory-row"><span>${escapeHtml(client.name.split(' ').map(part=>part[0]).slice(0,2).join(''))}</span><div class="customer-directory-identity"><strong>${escapeHtml(client.name)}</strong><small>${escapeHtml(client.id)} · Joined ${escapeHtml(client.registeredAt||'—')}</small></div><div><small>Contact</small><b>${escapeHtml(client.email)}</b><small>${escapeHtml(client.phone||'No phone saved')}</small></div><div><small>Delivery details</small><b>${escapeHtml(client.address||'No address saved')}</b><small>${escapeHtml(client.landmark?`Landmark: ${client.landmark}`:'No landmark saved')}</small></div><div><small>Marketing</small><b class="customer-consent ${client.marketingConsent?'allowed':'not-allowed'}">${client.marketingConsent?'Consented':'Not consented'}</b><small>${escapeHtml(client.segment)} customer</small></div><div><small>Orders / spend</small><b>${Number(client.completedOrders)||0} · ${money(client.totalSpend)}</b><small>Offer: ${escapeHtml(client.offer)}</small></div><button type="button" data-customer-message="${client.userId}">Message${client.unreadMessages?` (${client.unreadMessages})`:''}</button></article>`).join('');inbox.innerHTML=matchedClients.length?matchedClients.map(client=>`<button class="client-card ${client===selectedClient?'active':''}" data-client="${client.userId}"><span>${client.name.split(' ').map(p=>p[0]).slice(0,2).join('')}</span><div><strong>${escapeHtml(client.name)}</strong><small>${client.segment} client</small></div>${client.unreadMessages?`<b>${client.unreadMessages} new</b>`:''}</button>`).join(''):'<p class="client-search-empty">No conversations match your search.</p>';renderListPagination('customerPagination',clients.length,customerPage,page=>{customerPage=page;renderClients();});document.querySelectorAll('[data-client]').forEach(button=>button.onclick=()=>selectClient(Number(button.dataset.client)));document.querySelectorAll('[data-customer-message]').forEach(button=>button.onclick=async()=>{openModule('messages');await selectClient(Number(button.dataset.customerMessage));});}
+function renderClients(){updateInboxBadges();const directory=$('#customerDirectory'),inbox=$('#clientListRows'),matchedClients=inboxClients();customerPage=Math.min(customerPage,Math.max(1,Math.ceil(clients.length/adminItemsPerPage)));if(!clients.length){directory.innerHTML='<p class="empty-admin-state">No registered customers yet.</p>';inbox.innerHTML='<p class="client-search-empty">No customer conversations yet.</p>';renderListPagination('customerPagination',0,1,()=>{});return;}const visibleCustomers=clients.slice((customerPage-1)*adminItemsPerPage,customerPage*adminItemsPerPage);directory.innerHTML=visibleCustomers.map(client=>`<article class="customer-directory-row"><span>${escapeHtml(client.name.split(' ').map(part=>part[0]).slice(0,2).join(''))}</span><div class="customer-directory-identity"><strong>${escapeHtml(client.name)}</strong><small>${escapeHtml(client.id)} · Joined ${escapeHtml(client.registeredAt||'—')}</small></div><div><small>Contact</small><b>${escapeHtml(client.email)}</b><small>${escapeHtml(client.phone||'No phone saved')}</small></div><div><small>Delivery details</small><b>${escapeHtml(client.address||'No address saved')}</b><small>${escapeHtml(client.landmark?`Landmark: ${client.landmark}`:'No landmark saved')}</small></div><div><small>Marketing</small><b class="customer-consent ${client.marketingConsent?'allowed':'not-allowed'}">${client.marketingConsent?'Consented':'Not consented'}</b><small>${escapeHtml(client.segment)} customer</small></div><div><small>Orders / spend</small><b>${Number(client.completedOrders)||0} · ${money(client.totalSpend)}</b><small>Offer: ${escapeHtml(client.offer)}</small></div><button type="button" data-customer-message="${client.userId}">Message${client.unreadMessages?` (${client.unreadMessages})`:''}</button></article>`).join('');inbox.innerHTML=matchedClients.length?matchedClients.map(inboxClientRow).join(''):'<p class="client-search-empty">No conversations match your search.</p>';renderListPagination('customerPagination',clients.length,customerPage,page=>{customerPage=page;renderClients();});document.querySelectorAll('[data-client]').forEach(button=>button.onclick=()=>selectClient(Number(button.dataset.client)));document.querySelectorAll('[data-customer-message]').forEach(button=>button.onclick=async()=>{openModule('messages');await selectClient(Number(button.dataset.customerMessage));});}
 
 function customerExportRows(){
   const source=$('#customerExportScope').value==='consented'?clients.filter(client=>client.marketingConsent):clients;
@@ -250,8 +283,34 @@ function previewCustomerExport(){
 }
 $('#exportCustomers').onclick=previewCustomerExport;
 $('#messageClientSearch').addEventListener('input',event=>{messageClientQuery=event.target.value;renderClients();});
-async function selectClient(userId){selectedClient=clients.find(c=>c.userId===userId);renderClients();$('#clientInitials').textContent=selectedClient.name.split(' ').map(p=>p[0]).slice(0,2).join('');$('#clientName').textContent=selectedClient.name;$('#clientContact').textContent=`${selectedClient.email} · ${selectedClient.phone||'No phone saved'}`;$('#clientSegment').textContent=selectedClient.segment;$('#clientOrders').textContent=selectedClient.completedOrders;$('#clientSpend').textContent=money(selectedClient.totalSpend);$('#clientOffer').textContent=selectedClient.offer;await renderAdminMessages();}
-async function loadClients(autoOpenNew=false){try{const selectedId=selectedClient?.userId;const updatedClients=await YG_api('/api/clients');const unreadCount=updatedClients.reduce((sum,client)=>sum+Number(client.unreadMessages||0),0);const hasNewMessage=autoOpenNew&&unreadCount>knownUnreadCount;clients=updatedClients;selectedClient=clients.find(client=>client.userId===selectedId)||clients[0]||null;knownUnreadCount=unreadCount;if(hasNewMessage){selectedClient=clients.find(client=>client.unreadMessages>0)||selectedClient;}renderClients();if(hasNewMessage&&selectedClient){toggleFloatingMessages(true);toast(`New message from ${selectedClient.name}`);}}catch(error){toast(error.message);}}
+function updateInboxIdentity(client) {
+  $('#clientInitials').textContent = client.name.split(' ').map(part => part[0]).slice(0,2).join('');
+  $('#clientName').textContent = client.name;
+  $('#clientContact').textContent = `${client.email} · ${client.phone || 'No phone saved'}`;
+  $('#clientSegment').textContent = `${client.segment} client`;
+  $('#clientOrders').textContent = client.completedOrders;
+  $('#clientSpend').textContent = money(client.totalSpend);
+  $('#clientOffer').textContent = client.offer;
+}
+
+async function selectClient(userId) {
+  const client = clients.find(item => item.userId === userId);
+  if (!client) return;
+  if (selectedClient?.userId !== userId) {
+    $('#adminReply').reset();
+    YG_resetMessageAttachment($('#adminReply'));
+    $('#adminMessages').replaceChildren();
+  }
+  selectedClient = client;
+  updateInboxIdentity(client);
+  renderClients();
+  try {
+    await renderAdminMessages();
+  } catch (error) {
+    toast(error.message);
+  }
+}
+async function loadClients(autoOpenNew=false){try{const updatedClients=await YG_api('/api/clients');const selectedId=selectedClient?.userId;const unreadCount=updatedClients.reduce((sum,client)=>sum+Number(client.unreadMessages||0),0);const hasNewMessage=autoOpenNew&&unreadCount>knownUnreadCount;clients=updatedClients;selectedClient=clients.find(client=>client.userId===selectedId)||clients[0]||null;knownUnreadCount=unreadCount;if(hasNewMessage&&!$('#crm').classList.contains('active')){selectedClient=clients.find(client=>client.unreadMessages>0)||selectedClient;}renderClients();if(hasNewMessage&&selectedClient&&!$('#crm').classList.contains('active')){toggleFloatingMessages(true);toast(`New message from ${selectedClient.name}`);}}catch(error){toast(error.message);}}
 function renderFloatingMessages(list=[]){
   $('#floatingClientName').textContent=selectedClient?selectedClient.name:'Messages';
   $('#floatingMessageThread').innerHTML=list.length?list.map(message=>`<div class="floating-bubble ${message.from==='support'?'support':''}">${renderMessageBody(message)}<small>${escapeHtml(message.time)}</small></div>`).join(''):'<p>No messages yet.</p>';
@@ -273,7 +332,7 @@ function adminOrderModuleDetails(order){const address=order.address||{};return `
 function adminTransactionSummary(order){return `${adminOrderDetails(order)}<div class="transaction-total-summary"><div class="transaction-amount product-amount"><span>Product total</span><strong>${money(order.subtotal)}</strong></div>${order.shippingAmount>0?`<div class="transaction-amount"><span>Delivery fee</span><strong>${money(order.shippingAmount)}</strong></div>`:''}<div class="transaction-amount final-amount"><span>Final payment total</span><strong>${money(order.total)}</strong></div></div>`;}
 function renderAdminTransaction(){let panel=$('.admin-message-transaction');if(!panel){panel=document.createElement('section');panel.className='admin-message-transaction';$('#adminReply').before(panel);}const customerOrders=orders.filter(order=>Number(order.userId)===Number(selectedClient?.userId));const order=customerOrders.find(item=>!['completed','cancelled'].includes(item.workflowStatus))||customerOrders[0];panel.innerHTML=order?`<header><span>Active transaction</span><strong>${escapeHtml(order.number)}</strong><small>${escapeHtml(order.status)}</small></header>${adminTransactionSummary(order)}${adminTransactionPanel(order)}`:'<p>No order transaction for this customer.</p>';document.querySelectorAll('[data-admin-confirm-fee]').forEach(form=>form.onsubmit=async event=>{event.preventDefault();const button=form.querySelector('[type="submit"]');button.disabled=true;try{await YG_api(`/api/orders/${form.dataset.adminConfirmFee}`,{method:'PATCH',body:JSON.stringify({shipping_amount:Number(form.elements.shipping_amount.value)})});await loadOrders();await renderAdminMessages();toast('Delivery fee confirmed');}catch(error){button.disabled=false;toast(error.message);}});document.querySelectorAll('[data-admin-confirm-total]').forEach(button=>button.onclick=async()=>{button.disabled=true;button.textContent='Confirming…';try{await YG_api(`/api/orders/${button.dataset.adminConfirmTotal}`,{method:'PATCH',body:JSON.stringify({workflow_status:'awaiting_payment'})});await loadOrders();await renderAdminMessages();toast('Total payment confirmed');}catch(error){button.disabled=false;button.textContent='Confirm total payment';toast(error.message);}});document.querySelectorAll('[data-admin-verify]').forEach(button=>button.onclick=async()=>{button.disabled=true;try{await YG_api(`/api/orders/${button.dataset.adminVerify}`,{method:'PATCH',body:JSON.stringify({payment_status:'verified',workflow_status:'ready_for_fulfillment'})});await loadOrders();await renderAdminMessages();toast('Payment verified');}catch(error){button.disabled=false;toast(error.message);}});document.querySelectorAll('[data-admin-delivery]').forEach(button=>button.onclick=async()=>{const destination=button.dataset.status;if(destination==='delivered'&&!await YG_confirm({title:'Mark this order as delivered?',message:'Confirm that the customer successfully received the complete order. This will complete the transaction.',confirmText:'Mark delivered',tone:'confirm'}))return;button.disabled=true;try{await YG_api(`/api/orders/${button.dataset.adminDelivery}`,{method:'PATCH',body:JSON.stringify({delivery_status:destination})});await loadOrders();await renderAdminMessages();toast(destination==='packing'?'Order moved to packing':destination==='delivered'?'Order marked as delivered and completed':'Order marked in transit');}catch(error){button.disabled=false;toast(error.message);}});document.querySelectorAll('[data-admin-cancel]').forEach(button=>button.onclick=async()=>{if(!await YG_confirm({title:'Cancel this transaction?',message:'The order will be cancelled and reserved stock restored.',confirmText:'Cancel order'}))return;await YG_api(`/api/orders/${button.dataset.adminCancel}`,{method:'PATCH',body:JSON.stringify({delivery_status:'cancelled',workflow_status:'cancelled'})});await loadOrders();await renderAdminMessages();toast('Transaction cancelled');});}
 async function renderAdminMessages(){if(!selectedClient){renderFloatingMessages();return;}const list=await YG_api(`/api/messages?user_id=${selectedClient.userId}`);selectedClient.unreadMessages=0;knownUnreadCount=clients.reduce((sum,client)=>sum+Number(client.unreadMessages||0),0);renderClients();$('#adminMessages').innerHTML=list.map(message=>`<div class="admin-bubble ${message.from==='support'?'support':''}"><strong class="message-author">${message.from==='support'?'You':escapeHtml(selectedClient.name)}</strong>${escapeHtml(message.text)}<small>${message.time}</small></div>`).join('')||'<p>No messages yet.</p>';renderAdminTransaction();const transaction=$('.admin-message-transaction');if(transaction){transaction.classList.add('admin-bubble','support','admin-transaction-chat');$('#adminMessages').appendChild(transaction);}$('#adminMessages').scrollTop=$('#adminMessages').scrollHeight;renderFloatingMessages(list);}
-$('#adminReply').onsubmit=async event=>{event.preventDefault();if(!selectedClient)return toast('Select a customer first');const form=event.currentTarget,box=form.querySelector('textarea'),photo=form.querySelector('[type="file"]');if(!box.value.trim()&&!photo.files.length)return toast('Write a reply or attach a photo');const data=new FormData(form);data.set('user_id',selectedClient.userId);const button=form.querySelector('button[type="submit"],button:not([type])');button.disabled=true;try{await YG_api('/api/messages',{method:'POST',body:data});form.reset();YG_resetMessageAttachment(form);await renderAdminMessages();toast('Reply sent to customer');}catch(error){toast(error.message);}finally{button.disabled=false;}};
+$('#adminReply').onsubmit=async event=>{event.preventDefault();if(!selectedClient)return toast('Select a customer first');const form=event.currentTarget,box=form.querySelector('textarea'),photo=form.querySelector('[type="file"]');if(!box.value.trim()&&!photo.files.length)return toast('Write a reply or attach a photo');const data=new FormData(form);data.set('user_id',selectedClient.userId);const button=form.querySelector('button[type="submit"],button:not([type])');button.disabled=true;try{await YG_api('/api/messages',{method:'POST',body:data});form.reset();YG_resetMessageAttachment(form);await renderAdminMessages();toast('Reply sent to customer');}catch(error){toast(error.message);}finally{syncInboxSend();}};
 function toggleFloatingMessages(open){$('#floatingMessagePanel').classList.toggle('open',open);$('#floatingMessageToggle').setAttribute('aria-expanded',String(open));if(open&&selectedClient)renderAdminMessages();}
 $('#floatingMessageToggle').onclick=()=>{const opening=!$('#floatingMessagePanel').classList.contains('open');if(opening){const unreadClient=clients.find(client=>Number(client.unreadMessages||0)>0);if(unreadClient){selectedClient=unreadClient;renderClients();}}toggleFloatingMessages(opening);};
 $('#hideFloatingMessages').onclick=()=>toggleFloatingMessages(false);
@@ -301,7 +360,10 @@ function openModule(moduleName,updateUrl=true){
   $('#moduleTitle').textContent=title;
   $('#moduleDescription').textContent=title;
   if(updateUrl)history.replaceState(null,'',`#${name}`);
-  if(name==='messages'&&selectedClient)selectClient(selectedClient.userId);
+  if(name==='messages'){
+    $('.crm-grid').classList.remove('mobile-chat-open');
+    if(selectedClient && !matchMedia('(max-width: 900px)').matches) selectClient(selectedClient.userId);
+  }
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
@@ -393,7 +455,10 @@ function setupMobileAdminMessenger(){
 const selectMobileAdminClient=selectClient;
 selectClient=async function(userId){
   document.querySelector('.crm-grid')?.classList.add('mobile-chat-open');
+  $('#inboxCustomerDetails').hidden = true;
+  $('#inboxInfo').setAttribute('aria-expanded','false');
   await selectMobileAdminClient(userId);
+  syncInboxSend();
 };
 
 setupMobileAdminMessenger();
@@ -441,13 +506,75 @@ function enableEnterToSend(formSelector){
 enableEnterToSend('#adminReply');
 enableEnterToSend('#floatingMessageReply');
 
+const inboxSendButton = $('#adminReply').querySelector('button:not([type]),button[type="submit"]');
+inboxSendButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 9 15m12-12-7 18-5-6-6-5z"/></svg>';
+
+function syncInboxSend() {
+  const form = $('#adminReply');
+  form.querySelector('button:not([type]),button[type="submit"]').disabled =
+    !selectedClient || (!form.elements.text.value.trim() && !form.elements.photo.files.length);
+}
+$('#adminReply').addEventListener('input', syncInboxSend);
+$('#adminReply').addEventListener('change', syncInboxSend);
+$('#adminReply').addEventListener('reset', () => queueMicrotask(syncInboxSend));
+$('#adminReply').addEventListener('paste', () => setTimeout(syncInboxSend, 0));
+syncInboxSend();
+
+function setInboxFilter(filter) {
+  inboxFilter = filter;
+  document.querySelectorAll('[data-inbox-filter]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.inboxFilter === filter));
+  });
+  renderClients();
+}
+document.querySelectorAll('[data-inbox-filter]').forEach(button => {
+  button.onclick = () => setInboxFilter(button.dataset.inboxFilter);
+});
+$('#composeMessage').onclick = () => {
+  setInboxFilter('clients');
+  $('#messageClientSearch').focus();
+};
+$('#inboxInfo').onclick = () => {
+  const details = $('#inboxCustomerDetails');
+  details.hidden = !details.hidden;
+  $('#inboxInfo').setAttribute('aria-expanded', String(!details.hidden));
+};
+$('#inboxLatest').onclick = () => {
+  const history = $('#adminMessages');
+  history.scrollTop = history.scrollHeight;
+  $('.inbox-actions').open = false;
+};
+$('#inboxToggleList').onclick = () => {
+  $('.crm-grid').classList.toggle('inbox-list-collapsed');
+  $('.crm-grid').classList.remove('mobile-chat-open');
+  $('.inbox-actions').open = false;
+};
+
 const renderActiveAdminTransaction=renderAdminTransaction;
 renderAdminMessages=async function(){
   if(!selectedClient){renderFloatingMessages();return;}
+  const clientId = selectedClient.userId;
+  const history = $('#adminMessages');
+  const sameConversation = renderedChatId === clientId;
+  const scrollToLatest = !sameConversation || history.scrollHeight - history.scrollTop - history.clientHeight < 100;
+  const previousScroll = history.scrollTop;
+  const openDetails = [...history.querySelectorAll('details')].map(details => details.open);
+  const feeDrafts = new Map(sameConversation ? [...history.querySelectorAll('[data-admin-confirm-fee]')].map(form => {
+    const input = form.elements.shipping_amount;
+    return [form.dataset.adminConfirmFee, input.value !== input.defaultValue ? input.value : null];
+  }) : []);
   const [list,latestOrders]=await Promise.all([
     YG_api(`/api/messages?user_id=${selectedClient.userId}`),
     YG_api('/api/orders')
   ]);
+  if (selectedClient?.userId !== clientId) return;
+  updateInboxIdentity(selectedClient);
+  const latestMessage = list.at(-1);
+  if (latestMessage) {
+    selectedClient.lastMessage = latestMessage.text || 'Photo attachment';
+    selectedClient.lastMessageAt = latestMessage.timestamp;
+  }
+  renderedChatId = clientId;
   orders=latestOrders;
   renderOrders();
   renderMetrics();
@@ -463,16 +590,32 @@ renderAdminMessages=async function(){
       return {type:finished?'completed-order':cancelled?'cancelled-order':'active-order',timestamp:Date.parse((finished||cancelled?order.completedAt:order.createdAt)||order.date)||0,order};
     })
   ].sort((a,b)=>a.timestamp-b.timestamp);
-  $('#adminMessages').innerHTML=timeline.map(event=>{
+  let previousDay = '';
+  history.innerHTML=timeline.map((event, index)=>{
+    const day = event.timestamp ? new Date(event.timestamp).toDateString() : '';
+    const separator = day && day !== previousDay ? `<div class="inbox-date">${escapeHtml(inboxDate(event.timestamp))}</div>` : '';
+    previousDay = day;
+    const markup = renderTimelineEvent(event, index);
+    return separator + markup;
+  }).join('') || '<p>Select a conversation or send a message to start.</p>';
+
+  function renderTimelineEvent(event, index) {
     if(event.type==='message'){
       const message=event.message;
-      return `<div class="admin-bubble ${message.from==='support'?'support':''}"><strong class="message-author">${message.from==='support'?'You':escapeHtml(selectedClient.name)}</strong>${renderMessageBody(message)}<small>${escapeHtml(message.time)}</small></div>`;
+      const previous = timeline[index - 1];
+      const grouped = previous?.message?.from === message.from &&
+        new Date(previous.timestamp).toDateString() === new Date(event.timestamp).toDateString() &&
+        event.timestamp - previous.timestamp < 300000;
+      const outgoing = message.from === 'support';
+      return `<div class="admin-bubble ${outgoing?'support':''} ${grouped?'inbox-grouped':''}">
+        ${!outgoing && !grouped ? `<strong class="message-author">${escapeHtml(selectedClient.name)}</strong>` : ''}
+        ${renderMessageBody(message)}<small title="${escapeHtml(message.time)}">${escapeHtml(inboxDate(message.timestamp,true))}${outgoing && message.read ? ' · Read' : ''}</small></div>`;
     }
     const order=event.order;
     if(event.type==='active-order')return `<div data-admin-active-order="${order.id}"></div>`;
     const cancelled=event.type==='cancelled-order';
     return `<section class="admin-bubble admin-transaction-chat completed-transaction-event ${cancelled?'cancelled-transaction-event':''}"><header><span>${cancelled?'Cancelled':'Completed'} order</span><strong>${escapeHtml(order.number)}</strong><small>${escapeHtml(order.completedTime||order.date)}</small></header>${adminOrderDetails(order)}<div class="transaction-total-summary completed-total-summary"><div class="transaction-amount final-amount"><span>Final total</span><strong>${money(order.total)}</strong><small>${cancelled?'Order cancelled':'Delivered and received'}</small></div></div><p>${cancelled?'This transaction remains in the conversation history.':'Transaction completed successfully.'}</p></section>`;
-  }).join('')||'<p>No messages yet.</p>';
+  }
   document.querySelector('.admin-message-transaction')?.remove();
   timeline.filter(event=>event.type==='active-order').forEach(event=>{
     const preserved=[...document.querySelectorAll('.admin-message-transaction')];
@@ -484,10 +627,29 @@ renderAdminMessages=async function(){
     const transaction=document.querySelector('.admin-message-transaction');
     preserved.forEach(panel=>panel.classList.add('admin-message-transaction'));
     if(!transaction)return;
+    for (const [selector, label] of [
+      ['.admin-order-details', 'View order items'],
+      ['.admin-verified-address', 'Verified delivery details'],
+    ]) {
+      const content = transaction.querySelector(selector);
+      if (!content) continue;
+      const details = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = label;
+      content.replaceWith(details);
+      details.append(summary, content);
+    }
     transaction.classList.add('admin-bubble','support','admin-transaction-chat','active-transaction-event');
     document.querySelector(`[data-admin-active-order="${event.order.id}"]`)?.replaceWith(transaction);
   });
-  $('#adminMessages').scrollTop=$('#adminMessages').scrollHeight;
+  if (sameConversation) history.querySelectorAll('details').forEach((details,index)=>{
+    if (openDetails[index]) details.open = true;
+  });
+  history.querySelectorAll('[data-admin-confirm-fee]').forEach(form => {
+    const draft = feeDrafts.get(form.dataset.adminConfirmFee);
+    if (draft != null) form.elements.shipping_amount.value = draft;
+  });
+  history.scrollTop = scrollToLatest ? history.scrollHeight : previousScroll;
   renderFloatingMessages(list);
 };
 

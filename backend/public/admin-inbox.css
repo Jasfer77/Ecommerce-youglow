@@ -1,0 +1,117 @@
+.admin-page #crm .crm-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 29%) minmax(0, 1fr);
+  height: calc(100dvh - 155px);
+  min-height: min(440px, 72dvh);
+  overflow: hidden;
+  border-radius: 18px;
+}
+.admin-page #crm .crm-grid.inbox-list-collapsed {
+  grid-template-columns: minmax(0, 1fr);
+}
+.admin-page #crm .inbox-list-collapsed .client-list {
+  display: none;
+}
+.admin-page #crm .client-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+  background: #fcf8f4;
+}
+.admin-page #crm .client-list::before,
+.admin-page #crm .admin-conversation::before {
+  content: none;
+}
+.inbox-title, .inbox-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 5px 10px;
+}
+.inbox-title h2 {margin: 0; font-size: 1.15rem;}
+.inbox-title button, #inboxInfo, .inbox-actions summary {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 12px;
+  background: #f2e8df;
+  color: #493326;
+  cursor: pointer;
+}
+.inbox-title svg {width: 18px; fill: none; stroke: currentColor; stroke-width: 1.6;}
+.inbox-filters button {
+  flex: 1;
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 5px;
+  background: #f2e8df;
+  color: #493326;
+  font: inherit;
+  font-size: .78rem;
+  cursor: pointer;
+}
+.inbox-filters button[aria-pressed="true"] {background: #624534; color: white;}
+.admin-page #crm .client-list-results {display: block; flex: 1; min-height: 0; overflow: auto;}
+.admin-page #crm .client-card {grid-template-columns: 38px minmax(0,1fr) auto; min-height: 60px; transition: background .15s;}
+.admin-page #crm .client-card:is(:hover,.active) {background: #efddd0;}
+.admin-page #crm .client-card > span {width: 36px; height: 36px; background: #604635; color: white;}
+.inbox-client-copy strong, .inbox-client-copy small {display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;}
+.inbox-client-meta {text-align: right;}
+.admin-page #crm .inbox-client-meta b {display: inline-block; padding: 2px 6px; border-radius: 12px; background: #79513a; color: white;}
+.admin-page #crm .client-profile {display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%;}
+.admin-page #crm .client-identity {gap: 10px; flex: 0 0 auto;}
+.inbox-identity {flex: 1; min-width: 0; overflow-wrap: anywhere;}
+.admin-page #crm .inbox-identity h3 {font-size: 1rem;}
+.admin-page #crm .inbox-identity b {display: inline-block; font-size: .72rem;}
+.inbox-actions {position: relative; z-index: 30;}
+.inbox-actions summary::-webkit-details-marker {display: none;}
+.inbox-actions[open] button {display: block; width: 100%; padding: 9px; text-align: left; border: 0; background: #fcf8f4; color: #493326; cursor: pointer;}
+.inbox-actions[open] {position: absolute; right: 12px; top: 12px; background: #fcf8f4; border-radius: 12px; box-shadow: 0 6px 22px #49332626;}
+.admin-page #crm .client-identity {position: relative;}
+#inboxCustomerDetails {padding: 8px 16px; border-bottom: 1px solid #e6d9cf; overflow-wrap: anywhere;}
+.admin-page #crm #inboxCustomerDetails .client-stats {display: flex; flex-wrap: wrap; gap: 12px;}
+.admin-page #crm .admin-conversation {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  overflow: auto;
+  padding: 16px clamp(10px, 3vw, 28px);
+  gap: 9px;
+  background: #f9f4ee;
+}
+.inbox-date {align-self: center; padding: 4px 10px; border-radius: 999px; background: #f0e6db; color: #614b3e; font-size: .72rem;}
+.admin-page #crm .admin-bubble:not(.admin-transaction-chat) {
+  max-width: min(78%, 42rem);
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: #efe4da;
+  color: #3e2c24;
+  overflow-wrap: anywhere;
+}
+.admin-page #crm .admin-bubble.support:not(.admin-transaction-chat) {background: #5c4133; color: #fff;}
+.admin-page #crm .admin-bubble:not(.admin-transaction-chat) small {color: inherit;}
+.admin-page #crm .inbox-grouped {margin-top: -5px;}
+.admin-page #crm .message-text {white-space: pre-wrap;}
+.admin-page #crm .admin-transaction-chat {max-width: min(100%, 36rem); min-width: 0; overflow-wrap: anywhere;}
+.admin-page #crm .admin-transaction-chat summary {cursor: pointer;}
+.admin-page #crm #adminReply {flex: 0 0 auto; border-radius: 24px;}
+.admin-page #crm #adminReply button:disabled {opacity: .48; cursor: default;}
+.admin-page #crm #adminReply button:not([type]) {display: grid; place-items: center; width: 42px; min-width: 42px; height: 42px; padding: 0; border-radius: 50%; background: #5c4133;}
+.admin-page #crm #adminReply button:not([type])::before {content: none;}
+.admin-page #crm #adminReply button:not([type]) svg {display: block; width: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round;}
+@media (max-width: 900px) {
+  .admin-page #crm .crm-grid {grid-template-columns: minmax(0, 1fr);}
+  .admin-page #crm .client-list {display: flex;}
+  .admin-page #crm .client-profile {display: none;}
+  .admin-page #crm .mobile-chat-open .client-list {display: none;}
+  .admin-page #crm .mobile-chat-open .client-profile {display: flex;}
+  .admin-page #crm .client-identity {padding-left: 56px;}
+  .admin-page #crm .mobile-chat-back {display: grid; place-items: center; position: absolute; left: 10px;}
+  #inboxToggleList {display: none;}
+}

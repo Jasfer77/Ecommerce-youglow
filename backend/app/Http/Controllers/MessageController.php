@@ -19,6 +19,13 @@ class MessageController extends Controller
     public function clients(Request $request): JsonResponse
     {
         $this->admin($request);
+        $latestMessage = Message::query()
+            ->join('conversations', 'conversations.id', '=', 'messages.conversation_id')
+            ->whereColumn('conversations.user_id', 'users.id')
+            ->where('conversations.subject', 'Order support')
+            ->orderByDesc('messages.created_at')
+            ->orderByDesc('messages.id')
+            ->limit(1);
         $clients=User::where('role','client')
             ->withCount(['orders as completed_orders'=>fn($q)=>$q->where('delivery_status','delivered')])
             ->withSum(['orders as total_spend'=>fn($q)=>$q->where('delivery_status','delivered')],'total_amount')
@@ -28,11 +35,17 @@ class MessageController extends Controller
                 ->whereColumn('conversations.user_id','users.id')
                 ->whereColumn('messages.sender_id','users.id')
                 ->whereNull('messages.read_at')])
-            ->orderBy('name')->get();
+            ->addSelect([
+                'last_message_body' => (clone $latestMessage)->select('messages.body'),
+                'last_message_at' => (clone $latestMessage)->select('messages.created_at'),
+            ])->orderBy('name')->get();
 
         return response()->json($clients->map(function($user) {
             $segment=$user->customerSegment();
-            return ['id'=>'C-'.$user->id,'userId'=>$user->id,'name'=>$user->name,'email'=>$user->email,'phone'=>$user->phone,'address'=>$user->address,'landmark'=>$user->landmark,'marketingConsent'=>(bool)$user->marketing_consent,'registeredAt'=>$user->created_at?->format('M j, Y'),'completedOrders'=>$user->completed_orders,'totalSpend'=>(float)($user->total_spend??0),'unreadMessages'=>(int)$user->unread_messages,'segment'=>str($segment)->replace('_client','')->title()->toString(),'offer'=>$segment==='new_client'?'NEW10':($segment==='old_client'?'LOYAL12':'GLOW250')];
+            return ['id'=>'C-'.$user->id,'userId'=>$user->id,'name'=>$user->name,'email'=>$user->email,'phone'=>$user->phone,'address'=>$user->address,'landmark'=>$user->landmark,'marketingConsent'=>(bool)$user->marketing_consent,'registeredAt'=>$user->created_at?->format('M j, Y'),'completedOrders'=>$user->completed_orders,'totalSpend'=>(float)($user->total_spend??0),'unreadMessages'=>(int)$user->unread_messages,'segment'=>str($segment)->replace('_client','')->title()->toString(),'offer'=>$segment==='new_client'?'NEW10':($segment==='old_client'?'LOYAL12':'GLOW250'),
+                'lastMessage' => $user->last_message_body ?: ($user->last_message_at ? 'Photo attachment' : null),
+                'lastMessageAt' => $user->last_message_at ? \Illuminate\Support\Carbon::parse($user->last_message_at)->toIso8601String() : null,
+            ];
         }));
     }
 
@@ -149,6 +162,7 @@ class MessageController extends Controller
             ] : null,
             'time'=>$message->created_at->format('M j, Y · g:i A'),
             'timestamp'=>$message->created_at->toIso8601String(),
+            ...($portal === 'admin' ? ['read' => $message->read_at !== null] : []),
         ];
     }
 

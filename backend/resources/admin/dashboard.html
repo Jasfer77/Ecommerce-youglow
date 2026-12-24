@@ -13,7 +13,8 @@
   <link rel="stylesheet" href="/admin.css?v=12">
   <link rel="stylesheet" href="/admin-modern.css?v=44">
   <link rel="stylesheet" href="/uniform-interface.css?v=7">
-  <link rel="stylesheet" href="/admin-messages-modern.css?v=30">
+  <link rel="stylesheet" href="/admin-messages-modern.css?v=31">
+  <link rel="stylesheet" href="/admin-inbox.css">
 </head>
 <body class="admin-page">
   <aside class="admin-nav">
@@ -134,11 +135,19 @@
     <section class="admin-module" data-admin-module="messages" id="crm" aria-label="Customer messages">
       <div class="crm-workspace">
         <div class="crm-grid">
-          <aside class="client-list" id="clientList"><label class="client-search"><span aria-hidden="true"></span><input id="messageClientSearch" type="search" placeholder="Search conversations" aria-label="Search customer conversations"></label><div class="client-list-results" id="clientListRows"></div></aside>
+          <aside class="client-list" id="clientList">
+            <div class="inbox-title"><h2>Messages</h2><button type="button" id="composeMessage" aria-label="Compose message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5H5v14h14v-7M10 14l1-4 7-7 3 3-7 7z"/></svg></button></div>
+            <label class="client-search"><span aria-hidden="true"></span><input id="messageClientSearch" type="search" placeholder="Search conversations" aria-label="Search customer conversations"></label>
+            <div class="inbox-filters" role="group" aria-label="Filter conversations"><button type="button" data-inbox-filter="all" aria-pressed="true">All</button><button type="button" data-inbox-filter="unread" aria-pressed="false">Unread</button><button type="button" data-inbox-filter="clients" aria-pressed="false">Clients</button></div>
+            <div class="client-list-results" id="clientListRows"></div>
+          </aside>
           <article class="client-profile">
-            <div class="client-identity"><span id="clientInitials">—</span><div><h3 id="clientName">Select a customer</h3><p id="clientContact">Customer details appear here</p></div><b id="clientSegment">—</b></div>
-            <div class="client-stats"><div><span>Completed orders</span><strong id="clientOrders">2</strong></div><div><span>Lifetime spend</span><strong id="clientSpend">₱7,270</strong></div><div><span>Eligible offer</span><strong id="clientOffer">GLOW250</strong></div></div>
-            <div class="profile-tabs"><button class="active">Conversation</button><button>Order history</button><button>Internal notes</button></div>
+            <div class="client-identity">
+              <span id="clientInitials">—</span><div class="inbox-identity"><h3 id="clientName">Select a customer</h3><b id="clientSegment"></b></div>
+              <button type="button" id="inboxInfo" aria-label="Customer information" aria-expanded="false" aria-controls="inboxCustomerDetails">ⓘ</button>
+              <details class="inbox-actions"><summary aria-label="Conversation actions">⋮</summary><button type="button" id="inboxLatest">Jump to latest</button><button type="button" id="inboxToggleList">Show or hide conversations</button></details>
+            </div>
+            <div id="inboxCustomerDetails" hidden><p id="clientContact">Select a customer</p><div class="client-stats"><div><span>Completed orders</span><strong id="clientOrders">—</strong></div><div><span>Lifetime spend</span><strong id="clientSpend">—</strong></div><div><span>Eligible offer</span><strong id="clientOffer">—</strong></div></div></div>
             <div class="admin-conversation" id="adminMessages"></div>
             <form class="admin-reply" id="adminReply"><textarea name="text" placeholder="Reply to this customer…"></textarea><span class="message-attachment-control"><button class="message-attachment-toggle" type="button" aria-label="Add attachment" aria-expanded="false">＋</button><label class="message-photo-button" title="Choose a photo"><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v13H4zM7 15l3-3 2.5 2.5 2-2L18 16M8.5 9a1.5 1.5 0 1 0 0 .01z"/></svg><span>Gallery</span></label></span><button>Send reply →</button></form>
             <p class="internal-warning">Customer-visible reply. Keep sensitive operational details in internal notes.</p>
@@ -262,6 +271,6 @@
   </div>
   <script>window.YG_PORTAL='admin';</script>
   <script src="/data.js?v=12"></script>
-  <script src="/admin.js?v=79"></script>
+  <script src="/admin.js?v=80"></script>
 </body>
 </html>
