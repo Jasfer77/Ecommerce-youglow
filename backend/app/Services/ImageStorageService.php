@@ -39,6 +39,20 @@ class ImageStorageService
         return $this->store($file, 'local', 'feedback-photos', 1600, 1600, 'jpeg', 84);
     }
 
+    public function successStory(UploadedFile $file): string
+    {
+        $mime = $file->getMimeType();
+        if ($mime === 'image/webp' && ! (gd_info()['WebP Support'] ?? false)) {
+            throw ValidationException::withMessages(['image' => 'This PHP installation requires WebP to be converted before upload. Choose the image in the admin dashboard.']);
+        }
+        $format = match ($mime) {
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            default => 'jpeg',
+        };
+        return $this->store($file, 'public', 'success-stories', 2000, 2400, $format, $format === 'png' ? 7 : 86);
+    }
+
     private function store(
         UploadedFile $file,
         string $disk,

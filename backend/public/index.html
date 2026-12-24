@@ -31,6 +31,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@300;400;700&family=Mrs+Saint+Delafield&family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="landing-document.css?v=36" />
   <link rel="stylesheet" href="page-transition.css?v=1" />
+  <link rel="stylesheet" href="/success-stories.css" />
   <style>
     .reveal{opacity:0!important;transform:translateY(24px)!important;transition:opacity .65s ease,transform .65s cubic-bezier(.22,1,.36,1)!important}.reveal.visible{opacity:1!important;transform:translateY(0)!important}.product-grid .reveal:nth-child(2),.feedback-grid .reveal:nth-child(2){transition-delay:.08s!important}.product-grid .reveal:nth-child(3),.feedback-grid .reveal:nth-child(3){transition-delay:.16s!important}.product-grid .reveal:nth-child(4){transition-delay:.24s!important}@media(prefers-reduced-motion:reduce){.reveal{opacity:1!important;transform:none!important;transition:none!important}}
     .about-details-card{display:contents}.about-details-card>h2{display:none}
@@ -123,6 +124,24 @@
         <header><div><p class="eyebrow">Verified customer feedback</p><h2 id="reviewsDialogTitle">Community reviews</h2></div><button type="button" id="closeReviewsDialog" aria-label="Close all reviews">×</button></header>
         <div class="reviews-dialog-list" id="allCustomerReviews"><p>Loading reviews…</p></div>
       </div>
+    </dialog>
+
+    <section class="success-stories" aria-labelledby="successStoriesTitle">
+      <h2 id="successStoriesTitle">Success Stories &amp; Testimonials</h2>
+      <p id="storyCarouselStatus" role="status">Loading success stories…</p>
+      <div id="storyCarousel" role="region" aria-roledescription="carousel" aria-labelledby="successStoriesTitle" hidden>
+        <button id="storyEnlarge" type="button"><img id="storyImage" alt="" loading="lazy"></button>
+        <p id="storyCaption"></p>
+        <div class="story-carousel-controls">
+          <button type="button" id="storyPrevious" aria-label="Previous story">‹</button>
+          <button type="button" id="storyPause">Pause</button>
+          <button type="button" id="storyNext" aria-label="Next story">›</button>
+        </div>
+      </div>
+    </section>
+    <dialog class="story-lightbox" id="storyLightbox" aria-label="Enlarged success story">
+      <form method="dialog"><button aria-label="Close enlarged image">×</button></form>
+      <img id="storyLightboxImage" alt="">
     </dialog>
 
     <section class="transaction-proof" aria-labelledby="transactionProofTitle">
@@ -232,5 +251,6 @@
   </footer>
   <script src="page-transition.js?v=4"></script>
   <script src="script.js?v=19"></script>
+  <script src="/success-stories.js"></script>
 </body>
 </html>

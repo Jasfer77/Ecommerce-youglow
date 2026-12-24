@@ -3,6 +3,8 @@ Options -Indexes
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    RewriteRule ^storage/+success-stories(?:/|$) - [F,L,NC]
+
     # The Laravel application is stored in backend/, but only backend/public/
     # may be served by the web server. Block direct browser requests for every
     # backend path while still allowing the internal rewrite below.

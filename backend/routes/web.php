@@ -129,6 +129,8 @@ Route::prefix('api')->group(function () {
     Route::get('products', [ProductController::class, 'index']);
     Route::get('products/{product}/image', [ProductController::class, 'image'])->name('products.image');
     Route::get('feedback', [CustomerFeedbackController::class, 'index']);
+    Route::get('success-stories', [\App\Http\Controllers\SuccessStoryController::class, 'index']);
+    Route::get('success-stories/{story}/image', [\App\Http\Controllers\SuccessStoryController::class, 'image'])->name('success-stories.image');
     Route::get('feedback/{feedback}/photos/{index}', [CustomerFeedbackController::class, 'photo'])->whereNumber('index')->name('feedback.photo');
     Route::post('discounts/quote', [DiscountController::class, 'quote'])->middleware('throttle:20,1');
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:portal-login');
