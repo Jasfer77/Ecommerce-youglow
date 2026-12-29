@@ -29,9 +29,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="image" href="assets/landing/wellness-hero-v2.jpg" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@300;400;700&family=Mrs+Saint+Delafield&family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="landing-document.css?v=36" />
+  <link rel="stylesheet" href="landing-document.css?v=37" />
   <link rel="stylesheet" href="page-transition.css?v=1" />
-  <link rel="stylesheet" href="/success-stories.css" />
   <style>
     .reveal{opacity:0!important;transform:translateY(24px)!important;transition:opacity .65s ease,transform .65s cubic-bezier(.22,1,.36,1)!important}.reveal.visible{opacity:1!important;transform:translateY(0)!important}.product-grid .reveal:nth-child(2),.feedback-grid .reveal:nth-child(2){transition-delay:.08s!important}.product-grid .reveal:nth-child(3),.feedback-grid .reveal:nth-child(3){transition-delay:.16s!important}.product-grid .reveal:nth-child(4){transition-delay:.24s!important}@media(prefers-reduced-motion:reduce){.reveal{opacity:1!important;transform:none!important;transition:none!important}}
     .about-details-card{display:contents}.about-details-card>h2{display:none}
@@ -116,6 +115,11 @@
       <div class="trust-grid feedback-grid" id="customerFeedback" aria-live="polite">
         <article class="feedback-loading"><span>★</span><h3>Customer feedback</h3><p>Loading recent customer experiences…</p></article>
       </div>
+      <div class="feedback-carousel-controls" id="feedbackCarouselControls" hidden>
+        <button type="button" id="feedbackPrevious" aria-label="Previous review">‹</button>
+        <span id="feedbackPosition" aria-live="polite"></span>
+        <button type="button" id="feedbackNext" aria-label="Next review">›</button>
+      </div>
       <button class="community-reviews-button" id="viewAllReviews" type="button">View all reviews <span>→</span></button>
     </section>
 
@@ -126,23 +130,16 @@
       </div>
     </dialog>
 
-    <section class="success-stories" aria-labelledby="successStoriesTitle">
-      <h2 id="successStoriesTitle">Success Stories &amp; Testimonials</h2>
-      <p id="storyCarouselStatus" role="status">Loading success stories…</p>
-      <div id="storyCarousel" role="region" aria-roledescription="carousel" aria-labelledby="successStoriesTitle" hidden>
-        <button id="storyEnlarge" type="button"><img id="storyImage" alt="" loading="lazy"></button>
-        <p id="storyCaption"></p>
-        <div class="story-carousel-controls">
-          <button type="button" id="storyPrevious" aria-label="Previous story">‹</button>
-          <button type="button" id="storyPause">Pause</button>
-          <button type="button" id="storyNext" aria-label="Next story">›</button>
-        </div>
+    <section class="transaction-proof" id="successStoriesArchive" aria-labelledby="successStoriesTitle" hidden>
+      <div class="transaction-proof-copy">
+        <p class="eyebrow">CUSTOMER EXPERIENCES</p>
+        <h2 id="successStoriesTitle">Success Stories &amp; Testimonials</h2>
+        <p>Browse customer stories shared with permission in our Google Drive archive.</p>
+      </div>
+      <div class="transaction-proof-action">
+        <a class="button transaction-proof-button" id="successStoriesDriveLink" data-drive-url="https://drive.google.com/drive/folders/1GXR8qMPS0mx6h6Og3nMwkCx5_E5fkpa1" target="_blank" rel="noopener noreferrer">View success stories <span>↗</span></a>
       </div>
     </section>
-    <dialog class="story-lightbox" id="storyLightbox" aria-label="Enlarged success story">
-      <form method="dialog"><button aria-label="Close enlarged image">×</button></form>
-      <img id="storyLightboxImage" alt="">
-    </dialog>
 
     <section class="transaction-proof" aria-labelledby="transactionProofTitle">
       <div class="transaction-proof-copy reveal">
@@ -250,7 +247,6 @@
     <p class="copyright">© <span id="year"></span> You Glow Cebu Beauty &amp; Wellness</p>
   </footer>
   <script src="page-transition.js?v=4"></script>
-  <script src="script.js?v=19"></script>
-  <script src="/success-stories.js"></script>
+  <script src="script.js?v=20"></script>
 </body>
 </html>

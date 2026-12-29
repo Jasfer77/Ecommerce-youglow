@@ -389,6 +389,20 @@ const safeFeedbackText = (value) =>
     );
 const feedbackCard = (item, expanded = false) =>
     `<article class="customer-feedback-card${expanded ? " expanded-review" : " reveal"}">${item.photos?.length ? `<div class="public-feedback-photos">${item.photos.slice(0, 3).map((url, index) => `<a href="${safeFeedbackText(url)}" target="_blank" rel="noopener"><img src="${safeFeedbackText(url)}" alt="Customer review photo ${index + 1}" loading="lazy"></a>`).join("")}</div>` : ""}${item.comment ? `<blockquote>“${safeFeedbackText(item.comment)}”</blockquote>` : ""}<footer><strong>${safeFeedbackText(item.customer)}</strong><small>${safeFeedbackText(item.date || "Verified customer")}</small></footer></article>`;
+const storyArchive = document.querySelector("#successStoriesArchive");
+const storyLink = document.querySelector("#successStoriesDriveLink");
+if (storyArchive && storyLink?.dataset.driveUrl) {
+    try {
+        const url = new URL(storyLink.dataset.driveUrl);
+        if (url.origin === "https://drive.google.com" && url.pathname.startsWith("/drive/folders/")) {
+            storyLink.href = url.href;
+            storyArchive.hidden = false;
+        }
+    } catch {
+        // Keep the archive hidden until a valid Drive folder is configured.
+    }
+}
+
 fetch("/api/feedback")
     .then((response) => (response.ok ? response.json() : Promise.reject()))
     .then((feedback) => {
@@ -398,15 +412,20 @@ fetch("/api/feedback")
                 '<article class="feedback-empty"><span>♡</span><h3>Customer reviews</h3><p>Approved customer feedback will appear here.</p></article>';
             return;
         }
-        feedbackHost.innerHTML = feedback
-            .slice(0, 3)
-            .map(
-                (item) => feedbackCard(item),
-            )
-            .join("");
-        feedbackHost
-            .querySelectorAll(".reveal")
-            .forEach((element) => observer.observe(element));
+        const controls = document.querySelector("#feedbackCarouselControls");
+        const position = document.querySelector("#feedbackPosition");
+        let index = 0;
+        feedbackHost.classList.add("feedback-carousel");
+        feedbackHost.setAttribute("aria-roledescription", "carousel");
+        function showReview(nextIndex) {
+            index = (nextIndex + feedback.length) % feedback.length;
+            feedbackHost.innerHTML = feedbackCard(feedback[index], true);
+            position.textContent = `${index + 1} of ${feedback.length}`;
+        }
+        document.querySelector("#feedbackPrevious").onclick = () => showReview(index - 1);
+        document.querySelector("#feedbackNext").onclick = () => showReview(index + 1);
+        controls.hidden = feedback.length < 2;
+        showReview(0);
     })
     .catch(() => {
         if (feedbackHost)
