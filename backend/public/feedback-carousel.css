@@ -1,0 +1,117 @@
+.community .feedback-viewport {
+    container-type: inline-size;
+    width: min(100% - 28px, 1480px);
+    margin: clamp(24px, 5vw, 64px) auto 0;
+    padding-block: 10px;
+    overflow: clip;
+}
+.feedback-track {
+    --review-width: min(100cqw, clamp(360px, 32cqw, 470px));
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 24px;
+}
+.feedback-track.is-looping {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+}
+.feedback-track.is-looping > .feedback-card { grid-area: 1 / 1; }
+.feedback-track > .feedback-card { width: var(--review-width); }
+.feedback-card {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    min-width: 0;
+    min-height: 220px;
+    gap: 16px;
+    padding: clamp(15px, 2vw, 22px);
+    border: 1px solid #ded0c5;
+    border-radius: 16px;
+    background: #fffaf5;
+    box-shadow: 0 5px 12px #4b332610;
+    color: #302820;
+}
+.feedback-card-with-photo { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+.feedback-card-copy { min-width: 0; overflow-wrap: anywhere; }
+.feedback-quote { display: block; height: 21px; color: #79543c; font: 36px/.95 var(--display, Georgia); }
+.feedback-card blockquote {
+    margin: 0;
+    color: #302820;
+    font: 400 clamp(16px, 1.4vw, 19px)/1.55 var(--display, Georgia);
+    white-space: pre-wrap;
+}
+.feedback-read-more summary { width: fit-content; margin-block: 6px; cursor: pointer; color: #604635; font: 700 12px/1.6 var(--body, sans-serif); }
+.feedback-card-copy:has(.feedback-read-more[open]) > .feedback-text-preview { display: none; }
+.feedback-attribution { display: grid; gap: 2px; margin-top: 12px; font: 600 14px/1.4 var(--body, sans-serif); }
+.feedback-attribution small { color: #695d54; font-size: 12px; }
+.feedback-card-gallery { min-width: 0; }
+.feedback-photo-preview {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 1;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 10px;
+    background: #f1e9e2;
+    cursor: zoom-in;
+}
+.feedback-card-image-only .feedback-photo-preview { aspect-ratio: 16 / 9; }
+.feedback-photo-preview img, .feedback-thumbnails img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.feedback-photo-preview img { position: absolute; inset: 0; }
+.feedback-thumbnails, .feedback-photo-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+}
+.feedback-thumbnails button { width: 38px; height: 38px; padding: 2px; border: 1px solid #d5c1b2; border-radius: 6px; background: #f1e9e2; cursor: pointer; }
+.feedback-thumbnails button[aria-pressed="true"] { border: 2px solid #604635; }
+.feedback-photo-controls button, .feedback-lightbox form button, #feedbackCarouselControls #feedbackPlay {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 5px 9px;
+    border: 1px solid #cdb9a9;
+    border-radius: 999px;
+    background: #fffaf5;
+    color: #604635;
+    cursor: pointer;
+}
+#feedbackCarouselControls #feedbackPlay { width: auto; height: 44px; font-size: .85rem; }
+.feedback-photo-controls span { color: #695d54; font-size: 12px; }
+.feedback-placeholder { margin: 0 auto; padding: 25px 14px; text-align: center; color: #604635; }
+.feedback-lightbox {
+    box-sizing: border-box;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    margin: auto;
+    padding: 12px;
+    border: 0;
+    border-radius: 16px;
+    background: #fffaf5;
+    color: #302820;
+}
+.feedback-lightbox::backdrop { background: #302820b8; }
+.feedback-lightbox form { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.feedback-lightbox > img { display: block; width: auto; height: auto; max-width: 100%; max-height: 72dvh; margin-inline: auto; object-fit: contain; touch-action: pan-y pinch-zoom; }
+.feedback-photo-open { overflow: hidden; }
+.feedback-photo-controls [hidden], #feedbackCarouselControls[hidden] { display: none; }
+.feedback-card :focus-visible, .feedback-lightbox :focus-visible { outline: 2px solid #604635; outline-offset: 2px; }
+@media (max-width: 1050px) {
+    .feedback-track { --review-width: min(100cqw, clamp(320px, 48cqw, 470px)); }
+}
+@media (max-width: 680px) {
+    .feedback-track { --review-width: min(88cqw, 450px); column-gap: 14px; }
+    .feedback-card { gap: 12px; }
+}
+@media (max-width: 380px) {
+    .feedback-card-with-photo { grid-template-columns: minmax(0, 1fr); }
+    .feedback-card-with-photo .feedback-photo-preview { aspect-ratio: 16 / 9; }
+}

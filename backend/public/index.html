@@ -31,6 +31,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@300;400;700&family=Mrs+Saint+Delafield&family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="landing-document.css?v=37" />
   <link rel="stylesheet" href="page-transition.css?v=1" />
+  <link rel="stylesheet" href="/feedback-carousel.css">
   <style>
     .reveal{opacity:0!important;transform:translateY(24px)!important;transition:opacity .65s ease,transform .65s cubic-bezier(.22,1,.36,1)!important}.reveal.visible{opacity:1!important;transform:translateY(0)!important}.product-grid .reveal:nth-child(2),.feedback-grid .reveal:nth-child(2){transition-delay:.08s!important}.product-grid .reveal:nth-child(3),.feedback-grid .reveal:nth-child(3){transition-delay:.16s!important}.product-grid .reveal:nth-child(4){transition-delay:.24s!important}@media(prefers-reduced-motion:reduce){.reveal{opacity:1!important;transform:none!important;transition:none!important}}
     .about-details-card{display:contents}.about-details-card>h2{display:none}
@@ -112,11 +113,12 @@
         <h2>A Community That Glows</h2>
         <p>Real support, thoughtful communication, and a wellness experience centered around you.</p>
       </div>
-      <div class="trust-grid feedback-grid" id="customerFeedback" aria-live="polite">
+      <div class="feedback-viewport" id="customerFeedback" role="region" aria-roledescription="carousel" aria-label="Customer reviews">
         <article class="feedback-loading"><span>★</span><h3>Customer feedback</h3><p>Loading recent customer experiences…</p></article>
       </div>
       <div class="feedback-carousel-controls" id="feedbackCarouselControls" hidden>
         <button type="button" id="feedbackPrevious" aria-label="Previous review">‹</button>
+        <button type="button" id="feedbackPlay">Pause</button>
         <span id="feedbackPosition" aria-live="polite"></span>
         <button type="button" id="feedbackNext" aria-label="Next review">›</button>
       </div>
@@ -127,6 +129,15 @@
       <div class="reviews-dialog-card">
         <header><div><p class="eyebrow">Verified customer feedback</p><h2 id="reviewsDialogTitle">Community reviews</h2></div><button type="button" id="closeReviewsDialog" aria-label="Close all reviews">×</button></header>
         <div class="reviews-dialog-list" id="allCustomerReviews"><p>Loading reviews…</p></div>
+      </div>
+    </dialog>
+    <dialog class="feedback-lightbox" id="feedbackLightbox" aria-label="Review photos">
+      <form method="dialog"><button aria-label="Close review photos" autofocus>×</button></form>
+      <img id="feedbackFullPhoto" alt="">
+      <div class="feedback-photo-controls">
+        <button id="feedbackPhotoPrevious" type="button" aria-label="Previous photo">‹</button>
+        <span id="feedbackPhotoPosition" aria-live="polite"></span>
+        <button id="feedbackPhotoNext" type="button" aria-label="Next photo">›</button>
       </div>
     </dialog>
 
@@ -247,6 +258,7 @@
     <p class="copyright">© <span id="year"></span> You Glow Cebu Beauty &amp; Wellness</p>
   </footer>
   <script src="page-transition.js?v=4"></script>
-  <script src="script.js?v=20"></script>
+  <script src="script.js?v=21"></script>
+  <script src="/feedback-carousel.js"></script>
 </body>
 </html>

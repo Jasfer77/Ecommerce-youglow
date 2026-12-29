@@ -27,7 +27,7 @@ class CustomerFeedbackController extends Controller
                     'photos' => $this->photoUrls($feedback),
                     'date' => $feedback->submitted_at?->format('M Y'),
                 ]));
-        return response()->json($feedback)->header('Cache-Control','public, max-age=300, stale-while-revalidate=600');
+        return response()->json($feedback)->header('Cache-Control','no-store');
     }
 
     public function store(Request $request, ImageStorageService $images): JsonResponse
@@ -98,13 +98,15 @@ class CustomerFeedbackController extends Controller
         $user=$request->user();
         abort_unless($feedback->is_approved||($user&&($user->role==='admin'||(int)$feedback->user_id===(int)$user->id)),403);
         $path=($feedback->photo_paths??[])[$index]??null;
-        abort_unless($path&&Storage::disk('local')->exists($path),404);
+        abort_unless(is_string($path)
+            && preg_match('~\Afeedback-photos/[a-z0-9-]+\.jpg\z~i', $path)
+            && Storage::disk('local')->exists($path), 404);
         $response=Storage::disk('local')->response($path,"review-photo-{$feedback->id}-".($index+1).'.jpg',[
             'Content-Type'=>'image/jpeg',
         ]);
         if($feedback->is_approved) $response->setPublic();
         else $response->setPrivate();
-        $response->headers->set('Cache-Control',$feedback->is_approved?'public, max-age=86400':'private, no-store, max-age=0');
+        $response->headers->set('Cache-Control','private, no-store, max-age=0');
         return $response;
     }
 

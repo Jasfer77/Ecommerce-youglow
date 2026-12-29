@@ -374,21 +374,6 @@ document
     .forEach((element) => observer.observe(element));
 document.querySelector("#year").textContent = new Date().getFullYear();
 
-const feedbackHost = document.querySelector("#customerFeedback");
-const safeFeedbackText = (value) =>
-    String(value ?? "").replace(
-        /[&<>"']/g,
-        (character) =>
-            ({
-                "&": "&amp;",
-                "<": "&lt;",
-                ">": "&gt;",
-                '"': "&quot;",
-                "'": "&#039;",
-            })[character],
-    );
-const feedbackCard = (item, expanded = false) =>
-    `<article class="customer-feedback-card${expanded ? " expanded-review" : " reveal"}">${item.photos?.length ? `<div class="public-feedback-photos">${item.photos.slice(0, 3).map((url, index) => `<a href="${safeFeedbackText(url)}" target="_blank" rel="noopener"><img src="${safeFeedbackText(url)}" alt="Customer review photo ${index + 1}" loading="lazy"></a>`).join("")}</div>` : ""}${item.comment ? `<blockquote>“${safeFeedbackText(item.comment)}”</blockquote>` : ""}<footer><strong>${safeFeedbackText(item.customer)}</strong><small>${safeFeedbackText(item.date || "Verified customer")}</small></footer></article>`;
 const storyArchive = document.querySelector("#successStoriesArchive");
 const storyLink = document.querySelector("#successStoriesDriveLink");
 if (storyArchive && storyLink?.dataset.driveUrl) {
@@ -401,58 +386,4 @@ if (storyArchive && storyLink?.dataset.driveUrl) {
     } catch {
         // Keep the archive hidden until a valid Drive folder is configured.
     }
-}
-
-fetch("/api/feedback")
-    .then((response) => (response.ok ? response.json() : Promise.reject()))
-    .then((feedback) => {
-        if (!feedbackHost) return;
-        if (!feedback.length) {
-            feedbackHost.innerHTML =
-                '<article class="feedback-empty"><span>♡</span><h3>Customer reviews</h3><p>Approved customer feedback will appear here.</p></article>';
-            return;
-        }
-        const controls = document.querySelector("#feedbackCarouselControls");
-        const position = document.querySelector("#feedbackPosition");
-        let index = 0;
-        feedbackHost.classList.add("feedback-carousel");
-        feedbackHost.setAttribute("aria-roledescription", "carousel");
-        function showReview(nextIndex) {
-            index = (nextIndex + feedback.length) % feedback.length;
-            feedbackHost.innerHTML = feedbackCard(feedback[index], true);
-            position.textContent = `${index + 1} of ${feedback.length}`;
-        }
-        document.querySelector("#feedbackPrevious").onclick = () => showReview(index - 1);
-        document.querySelector("#feedbackNext").onclick = () => showReview(index + 1);
-        controls.hidden = feedback.length < 2;
-        showReview(0);
-    })
-    .catch(() => {
-        if (feedbackHost)
-            feedbackHost.innerHTML =
-                '<article class="feedback-empty"><span>♡</span><h3>Customer feedback</h3><p>Feedback is temporarily unavailable.</p></article>';
-    });
-
-const reviewsDialog = document.querySelector("#reviewsDialog");
-const viewAllReviews = document.querySelector("#viewAllReviews");
-const allCustomerReviews = document.querySelector("#allCustomerReviews");
-if (reviewsDialog && viewAllReviews && allCustomerReviews) {
-    viewAllReviews.addEventListener("click", async () => {
-        reviewsDialog.showModal();
-        allCustomerReviews.innerHTML = "<p class=\"reviews-loading\">Loading customer reviews…</p>";
-        try {
-            const response = await fetch("/api/feedback?all=1", { headers: { Accept: "application/json" } });
-            if (!response.ok) throw new Error();
-            const reviews = await response.json();
-            allCustomerReviews.innerHTML = reviews.length
-                ? reviews.map((review) => feedbackCard(review, true)).join("")
-                : '<div class="reviews-empty"><span>♡</span><h3>No published reviews yet</h3><p>Verified customer experiences will be displayed here after administrator approval.</p></div>';
-        } catch (_) {
-            allCustomerReviews.innerHTML = '<p class="reviews-loading">Reviews are temporarily unavailable. Please try again.</p>';
-        }
-    });
-    document.querySelector("#closeReviewsDialog").addEventListener("click", () => reviewsDialog.close());
-    reviewsDialog.addEventListener("click", (event) => {
-        if (event.target === reviewsDialog) reviewsDialog.close();
-    });
 }

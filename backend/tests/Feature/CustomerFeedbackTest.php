@@ -33,10 +33,14 @@ class CustomerFeedbackTest extends TestCase
         $this->patchJson("/api/admin-feedback/{$feedback->id}", ['approved' => true])->assertOk();
         $this->getJson('/api/feedback')->assertJsonPath('0.customer', 'Mia S.')
             ->assertJsonCount(2, '0.photos');
+        $this->get("/api/feedback/{$feedback->id}/photos/0")->assertOk()
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private');
 
         $this->patchJson("/api/admin-feedback/{$feedback->id}", ['approved' => false])
             ->assertOk()->assertJsonPath('approved', false);
         $this->getJson('/api/feedback')->assertJsonMissing(['customer' => 'Mia S.']);
+        $this->flushSession();
+        $this->get("/api/feedback/{$feedback->id}/photos/0")->assertForbidden();
     }
 
     public function test_customer_can_no_longer_submit_feedback(): void
