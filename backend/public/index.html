@@ -32,7 +32,7 @@
   <link rel="stylesheet" href="landing-document.css?v=37" />
   <link rel="stylesheet" href="page-transition.css?v=1" />
   <link rel="stylesheet" href="/feedback-carousel.css">
-  <link rel="stylesheet" href="/success-stories.css">
+  <link rel="stylesheet" href="/success-stories.css?v=2">
   <style>
     .reveal{opacity:0!important;transform:translateY(24px)!important;transition:opacity .65s ease,transform .65s cubic-bezier(.22,1,.36,1)!important}.reveal.visible{opacity:1!important;transform:translateY(0)!important}.product-grid .reveal:nth-child(2),.feedback-grid .reveal:nth-child(2){transition-delay:.08s!important}.product-grid .reveal:nth-child(3),.feedback-grid .reveal:nth-child(3){transition-delay:.16s!important}.product-grid .reveal:nth-child(4){transition-delay:.24s!important}@media(prefers-reduced-motion:reduce){.reveal{opacity:1!important;transform:none!important;transition:none!important}}
     .about-details-card{display:contents}.about-details-card>h2{display:none}
@@ -143,16 +143,11 @@
     </dialog>
 
     <section class="success-stories" aria-labelledby="successStoriesTitle">
-      <h2 id="successStoriesTitle">Success Stories &amp; Testimonials</h2>
+      <h2 id="successStoriesTitle" tabindex="-1">Success Stories &amp; Testimonials</h2>
       <p id="storyCarouselStatus" role="status">Loading success stories…</p>
-      <div id="storyCarousel" role="region" aria-roledescription="carousel" aria-labelledby="successStoriesTitle" hidden>
-        <button id="storyEnlarge" type="button"><img id="storyImage" alt="" loading="lazy"></button>
-        <p id="storyCaption"></p>
-        <div class="story-carousel-controls">
-          <button type="button" id="storyPrevious" aria-label="Previous story">‹</button>
-          <button type="button" id="storyPause">Pause</button>
-          <button type="button" id="storyNext" aria-label="Next story">›</button>
-        </div>
+      <button id="storyPause" class="story-pause" type="button" aria-controls="storyCarousel" hidden>Pause scrolling</button>
+      <div id="storyCarousel" role="region" aria-roledescription="carousel" aria-labelledby="successStoriesTitle" tabindex="0" hidden>
+        <div class="story-track" id="storyTrack"></div>
       </div>
     </section>
     <dialog class="story-lightbox" id="storyLightbox" aria-label="Enlarged success story">
@@ -268,6 +263,6 @@
   <script src="page-transition.js?v=4"></script>
   <script src="script.js?v=22"></script>
   <script src="/feedback-carousel.js?v=2"></script>
-  <script src="/success-stories.js"></script>
+  <script src="/success-stories.js?v=2"></script>
 </body>
 </html>

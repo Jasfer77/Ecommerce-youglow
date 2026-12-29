@@ -18,7 +18,7 @@
 .story-admin-item details {grid-column: 1 / -1; padding: 8px; background: #f1e9e2; border-radius: 8px;}
 .story-admin-item summary {cursor: pointer; color: #604635; font-weight: 700;}
 .story-admin-item .review-form {margin-top: 9px;}
-.story-admin-item button, .story-carousel-controls button, .story-lightbox button {
+.story-admin-item button, .story-pause, .story-lightbox button {
     border: 1px solid #d5c5b9;
     border-radius: 10px;
     background: #fffaf5;
@@ -28,16 +28,56 @@
     font: inherit;
 }
 .story-admin-item button:disabled {opacity: .6; cursor: default;}
-.success-stories {padding: clamp(24px, 5vw, 70px) 14px; text-align: center; background: #f7f0e8; color: #302820;}
-.success-stories h2 {margin: 0 0 14px; font-size: clamp(1.35rem, 4vw, 2.4rem);}
-#storyCarousel {max-width: 720px; margin-inline: auto;}
-#storyEnlarge {max-width: 100%; border: 0; padding: 0; background: transparent; cursor: zoom-in;}
-#storyImage, #storyLightboxImage {display: block; width: auto; height: auto; max-width: 100%; max-height: 62dvh; border-radius: 12px; object-fit: contain;}
-#storyCaption {margin-block: 8px;}
-.story-carousel-controls {display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;}
+.success-stories {position: relative; padding: clamp(24px, 3vw, 44px) 0; text-align: center; background: #f7f0e8; color: #302820;}
+.success-stories h2 {margin: 0 14px 18px; font-size: clamp(1.35rem, 4vw, 2.4rem);}
+#storyCarousel {
+    --story-width: clamp(280px, 26vw, 340px);
+    --story-gap: 24px;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    padding: 5px 0;
+}
+#storyCarousel.is-looping {overflow: clip;}
+.story-track, .story-sequence {display: flex; width: max-content;}
+.story-track {position: relative; margin-inline: auto;}
+.story-sequence {flex: none; gap: var(--story-gap); padding-inline: calc(var(--story-gap) / 2);}
+.story-sequence[aria-hidden="true"] {display: none;}
+.is-looping .story-track {
+    margin-inline: 0;
+    animation: story-scroll var(--story-duration) linear infinite;
+}
+.is-looping .story-sequence[aria-hidden="true"] {display: flex;}
+@keyframes story-scroll { to { transform: translate3d(-50%, 0, 0); } }
+.success-stories:focus-within .story-track,
+.success-stories.is-paused .story-track,
+#storyCarousel:hover .story-track {animation-play-state: paused;}
+.story-photo {
+    position: relative;
+    flex: 0 0 var(--story-width);
+    width: var(--story-width);
+    aspect-ratio: 4 / 5;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 12px;
+    background: #f1e9e2;
+    cursor: zoom-in;
+}
+.story-photo img {position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;}
+.story-pause:not(:focus) {position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;}
+.story-pause:focus {position: absolute; top: 8px; right: 12px; z-index: 1;}
+@media (max-width: 1000px) { #storyCarousel {--story-width: clamp(235px, 37vw, 290px);} }
+@media (max-width: 600px) { #storyCarousel {--story-width: clamp(175px, 68vw, 260px); --story-gap: 16px;} }
+@media (prefers-reduced-motion: reduce) {
+    #storyCarousel.is-looping {overflow-x: auto;}
+    .is-looping .story-track {animation: none;}
+    .is-looping .story-sequence[aria-hidden="true"] {display: none;}
+}
 .story-lightbox {box-sizing: border-box; margin: auto; max-width: calc(100% - 20px); max-height: calc(100dvh - 20px); padding: 12px; border: 0; border-radius: 14px; background: #fffaf5;}
 .story-lightbox::backdrop {background: #302820b0;}
 .story-lightbox form {display: flex; justify-content: flex-end; margin-bottom: 8px;}
-#storyLightboxImage {max-height: 80dvh;}
+#storyLightboxImage {display: block; width: auto; height: auto; max-width: 100%; max-height: 80dvh; border-radius: 12px; object-fit: contain;}
 .stories-manager :focus-visible, .success-stories :focus-visible, .story-lightbox :focus-visible {outline: 2px solid #604635; outline-offset: 3px;}
 .success-stories [hidden], .stories-manager [hidden] {display: none !important;}
