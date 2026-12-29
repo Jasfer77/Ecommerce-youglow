@@ -67,7 +67,7 @@ function renderCategoryOptions(){
 function orderDate(order){const date=new Date(order.date);return Number.isNaN(date.getTime())?null:date;}
 function verifiedRevenue(list=orders){return list.filter(order=>order.paymentStatus==='verified'&&order.deliveryStatus!=='cancelled').reduce((sum,order)=>sum+Math.max(0,Number(order.subtotal||0)-Number(order.discountAmount||0)),0);}
 function feedbackReviewRow(entry) {
-  return `<article class="dashboard-feedback-item ${entry.approved?'approved':'pending'}"><div class="feedback-review-head"><strong>${escapeHtml(entry.customer||'Customer')}</strong></div><small>${escapeHtml(entry.orderNumber||'Uploaded review')} · ${escapeHtml(entry.date||'')}</small>${entry.comment ? `<p>“${escapeHtml(entry.comment)}”</p>` : ''}${entry.photos?.length?`<div class="feedback-review-photos">${entry.photos.map((url,index)=>`<a href="${escapeHtml(url)}" target="_blank" rel="noopener"><img src="${escapeHtml(url)}" alt="Customer review photo ${index+1}"></a>`).join('')}</div>`:''}<div class="feedback-review-action"><b>${entry.approved?'Published':'Pending'}</b><button type="button" data-feedback-moderate="${entry.id}" data-approved="${entry.approved?'0':'1'}">${entry.approved?'Hide':'Publish'}</button></div></article>`;
+  return `<article class="dashboard-feedback-item ${entry.approved?'approved':'pending'}"><div class="feedback-review-head"><strong>${escapeHtml(entry.customer||'Customer')}</strong></div><small>${escapeHtml(entry.orderNumber||'Uploaded review')} · ${escapeHtml(entry.date||'')}</small>${entry.comment ? `<p>“${escapeHtml(entry.comment)}”</p>` : ''}${entry.photos?.length?`<div class="feedback-review-photos">${entry.photos.map((url,index)=>`<a href="${escapeHtml(url)}" target="_blank" rel="noopener"><img src="${escapeHtml(url)}" alt="Customer review photo ${index+1}"></a>`).join('')}</div>`:''}<div class="feedback-review-action"><b>${entry.approved?'Published':'Pending'}</b><button type="button" data-feedback-moderate="${entry.id}" data-approved="${entry.approved?'0':'1'}">${entry.approved?'Hide':'Publish'}</button><button type="button" class="feedback-delete" data-feedback-delete="${entry.id}" aria-label="Delete review" title="Delete review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></button></div></article>`;
 }
 
 function renderDashboardFeedback() {
@@ -110,6 +110,63 @@ async function moderateReview(event) {
     toast(error.message);
   }
 }
+const feedbackDeleteDialog = $('#deleteReviewDialog');
+const feedbackDeleteConfirm = $('#confirmReviewDelete');
+const feedbackDeleteCancel = $('#cancelReviewDelete');
+let reviewToDelete = null;
+let reviewDeletePending = false;
+let reviewDeleteTrigger = null;
+
+function requestReviewDelete(event) {
+  const trigger = event.target.closest('[data-feedback-delete]');
+  if (!trigger || reviewDeletePending) return;
+  const review = feedback.find(entry => Number(entry.id) === Number(trigger.dataset.feedbackDelete));
+  if (!review) return;
+  reviewToDelete = review;
+  reviewDeleteTrigger = trigger;
+  $('#deleteReviewCustomer').textContent = review.customer || 'Customer';
+  $('#deleteReviewError').textContent = '';
+  feedbackDeleteDialog.showModal();
+}
+
+for (const id of ['#dashboardFeedback', '#allReviewsList']) {
+  $(id).addEventListener('click', requestReviewDelete);
+}
+feedbackDeleteCancel.onclick = () => {
+  if (!reviewDeletePending) feedbackDeleteDialog.close();
+};
+feedbackDeleteDialog.addEventListener('cancel', event => {
+  if (reviewDeletePending) event.preventDefault();
+});
+feedbackDeleteDialog.addEventListener('close', () => {
+  const fallback = $('#allReviewsDialog').open ? $('#allReviewsDialog button') : $('#openAllReviews');
+  (reviewDeleteTrigger?.isConnected ? reviewDeleteTrigger : fallback)?.focus();
+  reviewToDelete = null;
+  reviewDeleteTrigger = null;
+});
+feedbackDeleteConfirm.onclick = async () => {
+  if (!reviewToDelete || reviewDeletePending) return;
+  const id = reviewToDelete.id;
+  reviewDeletePending = true;
+  feedbackDeleteConfirm.disabled = feedbackDeleteCancel.disabled = true;
+  feedbackDeleteConfirm.textContent = 'Deleting…';
+  $('#deleteReviewError').textContent = '';
+  try {
+    await YG_api(`/api/admin-feedback/${id}`, {method: 'DELETE'});
+    feedback = feedback.filter(entry => entry.id !== id);
+    renderDashboardFeedback();
+    feedbackDeleteDialog.close();
+    toast('Review deleted.');
+  } catch (error) {
+    $('#deleteReviewError').textContent = error.message;
+  } finally {
+    reviewDeletePending = false;
+    feedbackDeleteConfirm.disabled = feedbackDeleteCancel.disabled = false;
+    feedbackDeleteConfirm.textContent = 'Delete review';
+    if (feedbackDeleteDialog.open) feedbackDeleteConfirm.focus();
+  }
+};
+
 function renderInventoryPie(){
   const pie=$('#inventoryPie'),legend=$('#inventoryPieLegend');
   if(!pie||!legend)return;

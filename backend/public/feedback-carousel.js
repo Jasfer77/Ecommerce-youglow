@@ -287,28 +287,63 @@
         return response.json();
     }
 
-    reviews("/api/feedback").then(data => {
-        cards = data.map(buildCard);
-        if (cards.length) {
-            track.append(...cards);
-            viewport.replaceChildren(track);
-            measure();
-        } else {
-            viewport.replaceChildren(element("p", "feedback-placeholder", "No published reviews yet."));
-        }
-    }).catch(() => viewport.replaceChildren(element("p", "feedback-placeholder", "Reviews are temporarily unavailable.")));
+    let carouselSignature;
+    let listSignature;
+    let refreshing = false;
 
-    document.querySelector("#viewAllReviews").onclick = async () => {
-        allDialog.showModal();
-        reconcile();
-        allList.replaceChildren(element("p", "feedback-placeholder", "Loading reviews…"));
+    async function refreshList() {
         try {
             const data = await reviews("/api/feedback?all=1");
+            const signature = JSON.stringify(data);
+            if (!allDialog.open || signature === listSignature) return;
+            if (lightbox.open && allList.contains(lightboxTrigger)) lightbox.close();
+            listSignature = signature;
             allList.replaceChildren(...(data.length ? data.map(buildCard) :
                 [element("p", "feedback-placeholder", "No published reviews yet.")]));
         } catch {
-            allList.replaceChildren(element("p", "feedback-placeholder", "Reviews are temporarily unavailable."));
+            if (!listSignature) allList.replaceChildren(element("p", "feedback-placeholder", "Reviews are temporarily unavailable."));
         }
+    }
+
+    async function refreshFeedback() {
+        if (refreshing || document.hidden) return;
+        refreshing = true;
+        try {
+            const data = await reviews("/api/feedback");
+            const signature = JSON.stringify(data);
+            if (signature !== carouselSignature) {
+                if (lightbox.open && viewport.contains(lightboxTrigger)) lightbox.close();
+                carouselSignature = signature;
+                cards = data.map(buildCard);
+                track.replaceChildren(...cards);
+                offset = 0;
+                if (cards.length) {
+                    viewport.replaceChildren(track);
+                    measure();
+                } else {
+                    looping = false;
+                    controls.hidden = true;
+                    viewport.replaceChildren(element("p", "feedback-placeholder", "No published reviews yet."));
+                    reconcile();
+                }
+            }
+        } catch {
+            if (!carouselSignature) viewport.replaceChildren(element("p", "feedback-placeholder", "Reviews are temporarily unavailable."));
+        } finally {
+            if (allDialog.open) await refreshList();
+            refreshing = false;
+        }
+    }
+
+    document.querySelector("#viewAllReviews").onclick = () => {
+        allDialog.showModal();
+        reconcile();
+        listSignature = undefined;
+        allList.replaceChildren(element("p", "feedback-placeholder", "Loading reviews…"));
+        refreshList();
     };
     document.querySelector("#closeReviewsDialog").onclick = () => allDialog.close();
+    setInterval(() => { if (visible || allDialog.open) refreshFeedback(); }, 30000);
+    document.addEventListener("visibilitychange", refreshFeedback);
+    refreshFeedback();
 })();

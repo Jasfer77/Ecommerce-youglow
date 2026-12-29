@@ -6,7 +6,8 @@ use App\Models\CustomerFeedback;
 use App\Services\ImageStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class CustomerFeedbackController extends Controller
@@ -14,7 +15,7 @@ class CustomerFeedbackController extends Controller
     public function index(Request $request): JsonResponse
     {
         $viewAll=$request->boolean('all');
-        $feedback=Cache::remember($viewAll?'public.feedback.all.v1':'public.feedback.v1',now()->addMinutes(10),fn()=>CustomerFeedback::query()
+        $feedback=CustomerFeedback::query()
                 ->where('is_approved', true)
                 ->latest('submitted_at')
                 ->limit($viewAll?100:6)
@@ -26,7 +27,7 @@ class CustomerFeedbackController extends Controller
                     'comment' => $feedback->comment,
                     'photos' => $this->photoUrls($feedback),
                     'date' => $feedback->submitted_at?->format('M Y'),
-                ]));
+                ]);
         return response()->json($feedback)->header('Cache-Control','no-store');
     }
 
@@ -87,10 +88,29 @@ class CustomerFeedbackController extends Controller
         abort_unless($request->user()?->role==='admin',403);
         $data=$request->validate(['approved'=>['required','boolean']]);
         $feedback->update(['is_approved'=>$data['approved']]);
-        Cache::forget('public.feedback.v1');
-        Cache::forget('public.feedback.all.v1');
-
         return response()->json(['id'=>$feedback->id,'approved'=>$feedback->is_approved]);
+    }
+
+    public function destroy(Request $request, CustomerFeedback $feedback): \Illuminate\Http\Response
+    {
+        abort_unless($request->user()?->role === 'admin', 403);
+        $adminId = $request->user()->id;
+        $deleted = DB::transaction(function () use ($feedback, $adminId) {
+            $review = CustomerFeedback::lockForUpdate()->findOrFail($feedback->id);
+            $review->deleted_by = $adminId;
+            $review->save();
+            $review->delete();
+
+            return $review;
+        });
+
+        Log::info('Customer feedback deleted', [
+            'admin_id' => $adminId,
+            'review_id' => $deleted->id,
+            'deleted_at' => $deleted->deleted_at->toIso8601String(),
+        ]);
+
+        return response()->noContent();
     }
 
     public function photo(Request $request, CustomerFeedback $feedback, int $index)

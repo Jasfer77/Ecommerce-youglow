@@ -124,6 +124,20 @@
 .review-form-error {color: #842f27; margin: 5px 0 0;}
 .admin-page :is(.review-dialog,.feedback-panel) :focus-visible {outline: 2px solid #604635; outline-offset: 3px;}
 .review-dialog button:disabled {cursor: wait; opacity: .7;}
+.admin-page :is(.feedback-panel,.review-dialog) .feedback-review-action .feedback-delete {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 5px;
+  background: #faede8;
+  color: #842f27 !important;
+}
+.feedback-review-action b {margin-inline-end: auto;}
+.feedback-delete svg {width: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;}
+.review-delete-confirm {padding: 10px 15px; border: 0; border-radius: 999px; background: #842f27; color: white; font: inherit; cursor: pointer;}
+.review-delete-confirm:not(:disabled):hover {background: #68231e;}
+#deleteReviewError:empty {display: none;}
 @media (max-width: 400px) {
   .review-dialog-actions > button {width: 100%;}
 }

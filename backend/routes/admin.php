@@ -40,6 +40,7 @@ Route::prefix('api')->middleware('admin.portal')->group(function () {
     Route::get('admin-feedback', [CustomerFeedbackController::class, 'adminIndex']);
     Route::post('admin-feedback', [CustomerFeedbackController::class, 'store'])->middleware('throttle:10,1');
     Route::patch('admin-feedback/{feedback}', [CustomerFeedbackController::class, 'moderate']);
+    Route::delete('admin-feedback/{feedback}', [CustomerFeedbackController::class, 'destroy'])->whereNumber('feedback');
     Route::get('admin-success-stories', [SuccessStoryController::class, 'adminIndex']);
     Route::post('admin-success-stories', [SuccessStoryController::class, 'store'])->middleware('throttle:30,1');
     Route::patch('admin-success-stories/{story}', [SuccessStoryController::class, 'update']);
