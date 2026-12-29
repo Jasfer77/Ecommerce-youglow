@@ -43,6 +43,7 @@ Route::prefix('api')->middleware('admin.portal')->group(function () {
     Route::delete('admin-feedback/{feedback}', [CustomerFeedbackController::class, 'destroy'])->whereNumber('feedback');
     Route::get('admin-success-stories', [SuccessStoryController::class, 'adminIndex']);
     Route::post('admin-success-stories', [SuccessStoryController::class, 'store'])->middleware('throttle:30,1,success-story-upload:');
+    Route::patch('admin-success-stories/publish-selected', [SuccessStoryController::class, 'publishSelected']);
     Route::patch('admin-success-stories/{story}', [SuccessStoryController::class, 'update']);
     Route::patch('admin-success-stories/{story}/publish', [SuccessStoryController::class, 'publish']);
     Route::patch('admin-success-stories/{story}/move', [SuccessStoryController::class, 'move']);

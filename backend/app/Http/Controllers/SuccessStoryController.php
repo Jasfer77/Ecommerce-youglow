@@ -8,7 +8,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class SuccessStoryController extends Controller
 {
@@ -19,8 +18,8 @@ class SuccessStoryController extends Controller
     {
         return response()->json(SuccessStory::where('is_published', true)
             ->orderBy('display_order')->orderBy('id')->get()->map(fn ($story) => [
-                'title' => $story->title,
-                'altText' => $story->alt_text,
+                'title' => $story->title ?: 'Customer success story',
+                'altText' => $story->alt_text ?: ($story->title ?: 'Photo shared by a You Glow Cebu customer'),
                 'imageUrl' => route('success-stories.image', ['story' => $story,
                     'v' => basename($story->image_path)], absolute: false),
             ]))->header('Cache-Control', 'no-store');
@@ -88,12 +87,21 @@ class SuccessStoryController extends Controller
         $publishing = $request->boolean('published');
         DB::transaction(function () use ($publishing, $story) {
             $current = SuccessStory::lockForUpdate()->findOrFail($story->id);
-            if ($publishing && (blank($current->title) || blank($current->alt_text))) {
-                throw ValidationException::withMessages(['title' => 'Save a title and alt text before publishing.']);
-            }
             $current->update(['is_published' => $publishing]);
         });
         return response()->noContent();
+    }
+
+    public function publishSelected(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['bail', 'required', 'integer', 'distinct', Rule::exists('success_stories', 'id')],
+        ]);
+        $count = SuccessStory::whereIn('id', $data['ids'])->where('is_published', false)
+            ->update(['is_published' => true]);
+
+        return response()->json(['count' => $count]);
     }
 
     public function move(Request $request, SuccessStory $story)

@@ -7,6 +7,7 @@
     const previews = document.querySelector('#storyPreviews');
     const dropzone = document.querySelector('#storyDropzone');
     const uploadButton = upload.querySelector('[type=submit]');
+    const publishSelected = document.querySelector('#publishSelectedStories');
     const base = '/api/admin-success-stories';
     const pending = [];
     const replacementUrls = new Map();
@@ -78,6 +79,7 @@
                 <div class="story-admin-summary">
                     <strong>${escapeHtml(story.title || 'Untitled image')}</strong>
                     <small>${story.published ? 'Published' : 'Unpublished'}</small>
+                    ${story.published ? '' : '<label><input type="checkbox" data-story-select> Select for publishing</label>'}
                     <div class="story-admin-actions">
                         <button type="button" data-action="up" aria-label="Move image up" ${index === 0 ? 'disabled' : ''}>↑</button>
                         <button type="button" data-action="down" aria-label="Move image down" ${index === stories.length - 1 ? 'disabled' : ''}>↓</button>
@@ -85,7 +87,7 @@
                         <button type="button" data-action="delete">Delete</button>
                     </div>
                 </div>
-                <details><summary>Edit image details</summary>
+                <details><summary>Optional image details</summary>
                     <form class="review-form" data-story-form="edit">
                         <label>Title <input name="title" maxlength="120" required value="${escapeHtml(story.title || '')}"></label>
                         <label>Alt text <input name="alt_text" maxlength="250" required value="${escapeHtml(story.altText || '')}"></label>
@@ -105,6 +107,7 @@
         if (busy) return;
         busy = true;
         uploadButton.disabled = true;
+        publishSelected.disabled = true;
         status.textContent = 'Working…';
         try {
             await action();
@@ -115,8 +118,20 @@
         } finally {
             busy = false;
             renderPreviews();
+            syncSelection();
         }
     }
+
+    function syncSelection() {
+        publishSelected.disabled = busy || !list.querySelector('[data-story-select]:checked');
+    }
+
+    publishSelected.onclick = () => {
+        const ids = [...list.querySelectorAll('[data-story-select]:checked')]
+            .map(input => Number(input.closest('[data-story]').dataset.story));
+        if (!ids.length || busy) return;
+        run(() => YG_api(`${base}/publish-selected`, json('PATCH', {ids})), 'Selected photos published.');
+    };
 
     document.querySelector('#openStoryManager').onclick = () => {
         dialog.showModal();
@@ -133,6 +148,7 @@
         replacementUrls.forEach(url => URL.revokeObjectURL(url));
         replacementUrls.clear();
         list.replaceChildren();
+        syncSelection();
         status.textContent = '';
     });
     document.querySelector('#chooseStoryPhotos').onclick = () => input.click();
@@ -173,6 +189,10 @@
         }, 'Images saved as unpublished.');
     };
     list.onchange = event => {
+        if (event.target.matches('[data-story-select]')) {
+            syncSelection();
+            return;
+        }
         if (event.target.name !== 'image') return;
         const field = event.target;
         const preview = field.closest('form').querySelector('img');

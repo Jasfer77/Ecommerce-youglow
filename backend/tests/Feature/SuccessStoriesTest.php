@@ -33,12 +33,16 @@ class SuccessStoriesTest extends TestCase
         $this->get("$base/{$first->id}/image")->assertOk()->assertHeader('Content-Type', 'image/jpeg');
         $this->getJson($base)->assertJsonCount(2)->assertJsonPath('0.published', false);
 
-        $this->patchJson("$base/{$first->id}/publish", ['published' => true])->assertUnprocessable();
-        foreach ([$first, $second] as $story) {
-            $this->patchJson("$base/{$story->id}", ['title' => "Story {$story->id}", 'alt_text' => 'Customer testimonial'])
-                ->assertNoContent();
-            $this->patchJson("$base/{$story->id}/publish", ['published' => true])->assertNoContent();
-        }
+        $this->patchJson("$base/{$first->id}/publish", ['published' => true])->assertNoContent();
+        $this->getJson('/api/success-stories')->assertJsonCount(1)
+            ->assertJsonPath('0.title', 'Customer success story');
+        $this->patchJson("$base/{$first->id}/publish", ['published' => false])->assertNoContent();
+        $this->patchJson("$base/{$second->id}", ['title' => "Story {$second->id}", 'alt_text' => 'Customer testimonial'])
+            ->assertNoContent();
+        $this->patchJson("$base/publish-selected", ['ids' => [$first->id, $second->id + 1000]])->assertUnprocessable();
+        $this->getJson('/api/success-stories')->assertExactJson([]);
+        $this->patchJson("$base/publish-selected", ['ids' => [$first->id, $second->id]])
+            ->assertOk()->assertJsonPath('count', 2);
         $this->patchJson("$base/{$second->id}/move", ['direction' => 'up'])->assertNoContent();
         $this->getJson('/api/success-stories')->assertJsonPath('0.title', "Story {$second->id}")
             ->assertJsonMissing(['permissionReference' => 'Private permission record']);
@@ -60,6 +64,7 @@ class SuccessStoriesTest extends TestCase
     {
         $base = '/api/admin-success-stories';
         $this->postJson($base)->assertUnauthorized();
+        $this->patchJson("$base/publish-selected", ['ids' => [1]])->assertUnauthorized();
         $admin = User::factory()->create(['role' => 'admin']);
         $this->withSession(['admin_user_id' => $admin->id]);
         $this->post($base, ['images' => [
