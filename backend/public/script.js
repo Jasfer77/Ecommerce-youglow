@@ -373,17 +373,3 @@ document
     .querySelectorAll(".reveal")
     .forEach((element) => observer.observe(element));
 document.querySelector("#year").textContent = new Date().getFullYear();
-
-const storyArchive = document.querySelector("#successStoriesArchive");
-const storyLink = document.querySelector("#successStoriesDriveLink");
-if (storyArchive && storyLink?.dataset.driveUrl) {
-    try {
-        const url = new URL(storyLink.dataset.driveUrl);
-        if (url.origin === "https://drive.google.com" && url.pathname.startsWith("/drive/folders/")) {
-            storyLink.href = url.href;
-            storyArchive.hidden = false;
-        }
-    } catch {
-        // Keep the archive hidden until a valid Drive folder is configured.
-    }
-}
