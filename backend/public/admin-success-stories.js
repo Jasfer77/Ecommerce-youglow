@@ -81,7 +81,7 @@
                     <div class="story-admin-actions">
                         <button type="button" data-action="up" aria-label="Move image up" ${index === 0 ? 'disabled' : ''}>↑</button>
                         <button type="button" data-action="down" aria-label="Move image down" ${index === stories.length - 1 ? 'disabled' : ''}>↓</button>
-                        ${story.published ? '<button type="button" data-action="unpublish">Unpublish</button>' : ''}
+                        <button type="button" data-action="${story.published ? 'unpublish' : 'publish'}">${story.published ? 'Unpublish' : 'Publish'}</button>
                         <button type="button" data-action="delete">Delete</button>
                     </div>
                 </div>
@@ -98,14 +98,6 @@
                         <button type="submit">Replace and unpublish</button>
                     </form>
                 </details>
-                ${story.published ? '' : `<details><summary>Review and publish</summary>
-                    <form class="review-form" data-story-form="publish">
-                        <label>Customer permission record reference <input name="permission_reference" maxlength="255" required value="${escapeHtml(story.permissionReference || '')}"></label>
-                        <small>Use an internal record reference. Keep personal information out of this field.</small>
-                        <label><input type="checkbox" name="advertising_reviewed" required> I have documented permission for this image and reviewed it against applicable advertising requirements.</label>
-                        <button type="submit">Publish</button>
-                    </form>
-                </details>`}
             </article>`).join('') || '<p>No success stories uploaded yet.</p>';
     }
 
@@ -210,12 +202,6 @@
                 body.set('image', await uploadImage(body.get('image')));
                 await YG_api(`${path}/image`, {method:'POST', body});
             }, 'Image replaced and unpublished.');
-        } else {
-            run(() => YG_api(`${path}/publish`, json('PATCH', {
-                published: true,
-                permission_reference: body.get('permission_reference'),
-                advertising_reviewed: body.has('advertising_reviewed'),
-            })), 'Success story published.');
         }
     };
     list.onclick = event => {
@@ -228,9 +214,13 @@
                     run(() => YG_api(path, {method:'DELETE'}), 'Image deleted.');
                 }
                 break;
-            case 'unpublish':
-                run(() => YG_api(`${path}/publish`, json('PATCH', {published:false})), 'Success story unpublished.');
+            case 'publish':
+            case 'unpublish': {
+                const published = button.dataset.action === 'publish';
+                run(() => YG_api(`${path}/publish`, json('PATCH', {published})),
+                    published ? 'Success story published.' : 'Success story unpublished.');
                 break;
+            }
             default:
                 run(() => YG_api(`${path}/move`, json('PATCH', {direction:button.dataset.action})), 'Image order updated.');
         }

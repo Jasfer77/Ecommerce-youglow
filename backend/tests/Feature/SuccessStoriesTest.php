@@ -13,7 +13,7 @@ class SuccessStoriesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_can_manage_and_publish_stories_with_documented_review(): void
+    public function test_admin_can_manage_and_publish_stories(): void
     {
         Storage::fake('public');
         $admin = User::factory()->create(['role' => 'admin']);
@@ -33,15 +33,11 @@ class SuccessStoriesTest extends TestCase
         $this->get("$base/{$first->id}/image")->assertOk()->assertHeader('Content-Type', 'image/jpeg');
         $this->getJson($base)->assertJsonCount(2)->assertJsonPath('0.published', false);
 
+        $this->patchJson("$base/{$first->id}/publish", ['published' => true])->assertUnprocessable();
         foreach ([$first, $second] as $story) {
             $this->patchJson("$base/{$story->id}", ['title' => "Story {$story->id}", 'alt_text' => 'Customer testimonial'])
                 ->assertNoContent();
-            $this->patchJson("$base/{$story->id}/publish", ['published' => true])->assertUnprocessable();
-            $this->patchJson("$base/{$story->id}/publish", [
-                'published' => true,
-                'permission_reference' => 'Private permission record',
-                'advertising_reviewed' => true,
-            ])->assertNoContent();
+            $this->patchJson("$base/{$story->id}/publish", ['published' => true])->assertNoContent();
         }
         $this->patchJson("$base/{$second->id}/move", ['direction' => 'up'])->assertNoContent();
         $this->getJson('/api/success-stories')->assertJsonPath('0.title', "Story {$second->id}")

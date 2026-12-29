@@ -33,7 +33,6 @@ class SuccessStoryController extends Controller
             'title' => $story->title,
             'altText' => $story->alt_text,
             'published' => $story->is_published,
-            'permissionReference' => $story->permission_reference,
             'imageUrl' => route('admin-success-stories.image', ['story' => $story, 'portal' => 'admin',
                 'v' => basename($story->image_path)], absolute: false),
         ]))->header('Cache-Control', 'private, no-store');
@@ -85,23 +84,14 @@ class SuccessStoryController extends Controller
 
     public function publish(Request $request, SuccessStory $story)
     {
+        $request->validate(['published' => ['required', 'boolean']]);
         $publishing = $request->boolean('published');
-        $data = $request->validate([
-            'published' => ['required', 'boolean'],
-            'permission_reference' => [Rule::requiredIf($publishing), 'nullable', 'string', 'max:255'],
-            'advertising_reviewed' => [Rule::excludeIf(! $publishing), 'required', 'accepted'],
-        ]);
-        DB::transaction(function () use ($publishing, $request, $story, $data) {
+        DB::transaction(function () use ($publishing, $story) {
             $current = SuccessStory::lockForUpdate()->findOrFail($story->id);
             if ($publishing && (blank($current->title) || blank($current->alt_text))) {
                 throw ValidationException::withMessages(['title' => 'Save a title and alt text before publishing.']);
             }
-            $current->update($publishing ? [
-                'is_published' => true,
-                'permission_reference' => $data['permission_reference'],
-                'advertising_reviewed_at' => now(),
-                'reviewed_by' => $request->user()->id,
-            ] : ['is_published' => false]);
+            $current->update(['is_published' => $publishing]);
         });
         return response()->noContent();
     }
