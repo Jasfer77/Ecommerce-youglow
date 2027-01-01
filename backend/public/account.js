@@ -132,16 +132,6 @@ function togglePasswordReset(open,step='request'){
   if(open)setTimeout(()=>modal.querySelector('form:not([hidden]) input')?.focus(),40);
 }
 document.addEventListener('click',event=>{
-  const toggle=event.target.closest('[data-password-toggle]');
-  if(toggle){
-    const input=toggle.closest('.password-field')?.querySelector('input');
-    if(!input)return;
-    const showing=input.type==='text';
-    input.type=showing?'password':'text';
-    toggle.textContent=showing?'Show':'Hide';
-    toggle.setAttribute('aria-label',showing?'Show password':'Hide password');
-    return;
-  }
   if(event.target===$('#passwordResetModal'))togglePasswordReset(false);
 });
 $('#forgotPasswordOpen').onclick=()=>{

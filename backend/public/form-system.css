@@ -97,7 +97,37 @@ body :is(.product-form-grid, .form-grid, .profile-form, .review-form, .auth-form
     line-height: 1.5;
     margin-top: 6px;
 }
-body :is(.auth-form, .admin-login-form, .password-reset-card) .password-field input {padding-inline-end: 76px;}
+body form .yg-password-field {position: relative; display: block; min-width: 0;}
+body form label > .yg-password-field {margin-block-start: var(--yg-field-gap);}
+body form .yg-password-field > input[data-yg-password] {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding-inline-end: 76px;
+}
+body form .yg-password-field > .yg-password-toggle {
+    position: absolute;
+    inset-inline-end: 7px;
+    top: 50%;
+    transform: translateY(-50%);
+    min-width: 52px;
+    min-height: 40px;
+    padding: 0 10px;
+    margin: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--yg-form-focus);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+    cursor: pointer;
+}
+body form .yg-password-field > .yg-password-toggle:hover {color: var(--yg-form-ink); text-decoration: underline; text-underline-offset: 3px;}
+body form .yg-password-field > .yg-password-toggle:focus-visible {outline: 2px solid var(--yg-form-focus); outline-offset: -2px;}
 body :is(form, .report-date-range, .yg-ui-surface) :is(input, select, textarea, button, summary):focus-visible {
     outline: 2px solid var(--yg-form-focus);
     outline-offset: 2px;

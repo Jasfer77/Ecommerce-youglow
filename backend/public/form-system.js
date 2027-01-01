@@ -40,11 +40,56 @@
         control.replaceChildren(svg);
     }
 
+    let passwordFieldId = 0;
+    function setPasswordVisibility(input, control, visible) {
+        input.type = visible ? 'text' : 'password';
+        control.textContent = visible ? 'Hide' : 'Show';
+        const field = input.name === 'password_confirmation' ? 'password confirmation' : 'password';
+        control.setAttribute('aria-label', `${control.textContent} ${field}`);
+    }
+
+    function decoratePassword(input) {
+        if (input.matches('[data-yg-password]')) return;
+        input.setAttribute('data-yg-password', '');
+        let wrapper = input.parentElement;
+        if (!wrapper.matches('.password-field, .admin-password-field, .yg-password-field')) {
+            wrapper = document.createElement('span');
+            input.before(wrapper);
+            wrapper.append(input);
+        }
+        wrapper.classList.add('yg-password-field');
+        let control = wrapper.querySelector('[data-password-toggle], #adminPasswordToggle');
+        if (!control) {
+            control = document.createElement('button');
+            wrapper.append(control);
+        }
+        if (!input.id) {
+            let id;
+            do { id = `yg-password-${++passwordFieldId}`; } while (document.getElementById(id));
+            input.id = id;
+        }
+        control.type = 'button';
+        control.classList.add('yg-password-toggle');
+        control.removeAttribute('aria-pressed');
+        control.setAttribute('aria-controls', input.id);
+        setPasswordVisibility(input, control, false);
+        control.addEventListener('click', () => setPasswordVisibility(input, control, input.type === 'password'));
+    }
+
+    function hidePasswords(surface) {
+        surface.querySelectorAll('input[data-yg-password][type=text]').forEach(input => {
+            const control = input.parentElement.querySelector('.yg-password-toggle');
+            if (control) setPasswordVisibility(input, control, false);
+        });
+    }
+
     function decorate(root) {
         if (root.matches?.('dialog')) root.classList.add('yg-ui-surface');
         root.querySelectorAll?.('dialog').forEach(node => node.classList.add('yg-ui-surface'));
         if (root.matches?.(closeSelector)) closeIcon(root);
         root.querySelectorAll?.(closeSelector).forEach(closeIcon);
+        if (root.matches?.('input[type=password]')) decoratePassword(root);
+        root.querySelectorAll?.('input[type=password]:not([data-yg-password])').forEach(decoratePassword);
     }
 
     function available(node) {
@@ -100,6 +145,7 @@
         for (const [overlay, state] of open) {
             if (visible.has(overlay)) continue;
             open.delete(overlay);
+            hidePasswords(state.surface);
             if (state.previousRole === null) state.surface.removeAttribute('role');
             if (state.previousModal === null) state.surface.removeAttribute('aria-modal');
             else state.surface.setAttribute('aria-modal', state.previousModal);
@@ -130,6 +176,7 @@
     }
     document.addEventListener('input', clearValidationMarker);
     document.addEventListener('change', clearValidationMarker);
+    document.addEventListener('reset', event => hidePasswords(event.target), true);
 
     document.addEventListener('keydown', event => {
         const target = event.target;
