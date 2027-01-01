@@ -67,6 +67,49 @@ class ProductController extends Controller
         return response()->json($this->format($product->load(['category','stocks'])));
     }
 
+    public function stockAdditions(Request $request, Product $product): JsonResponse
+    {
+        $this->admin($request);
+
+        return response()->json([
+            'stock' => (int) $product->stocks()->sum('quantity'),
+            'history' => DB::table('product_stock_additions')->where('product_id', $product->id)
+                ->orderByDesc('id')->paginate(10, ['quantity', 'batch_number', 'admin_name', 'note', 'created_at']),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function addStock(Request $request, Product $product): JsonResponse
+    {
+        $this->admin($request);
+        $data = $request->validate(['quantity' => ['required', 'integer', 'min:1', 'max:1000000'], 'note' => ['nullable', 'string', 'max:250']]);
+        $updated = DB::transaction(function () use ($request, $product, $data) {
+            $product = Product::lockForUpdate()->findOrFail($product->id);
+            $stock = $product->stocks()->orderBy('expiry_date')->orderBy('id')->lockForUpdate()->first();
+            $stock ??= $product->stocks()->create(['batch_number' => 'DEFAULT-'.Str::upper(Str::random(6)), 'quantity' => 0]);
+            $stock->increment('quantity', (int) $data['quantity']);
+            $this->recordStockAddition($request, $product, $stock->batch_number, (int) $data['quantity'], $data['note'] ?? null);
+
+            return $this->format($product);
+        });
+        Cache::forget('public.products.v2');
+
+        return response()->json($updated, 201);
+    }
+
+    private function recordStockAddition(Request $request, Product $product, string $batch, int $quantity, ?string $note): void
+    {
+        DB::table('product_stock_additions')->insert([
+            'product_id' => $product->id,
+            'admin_id' => $request->user()->id,
+            'product_name' => $product->name,
+            'admin_name' => $request->user()->name,
+            'batch_number' => $batch,
+            'quantity' => $quantity,
+            'note' => $note,
+            'created_at' => now(),
+        ]);
+    }
+
     public function destroy(Request $request, Product $product): JsonResponse
     {
         $this->admin($request);
@@ -86,20 +129,28 @@ class ProductController extends Controller
         if($request->boolean('remove_image')||$request->hasFile('image')) { foreach($images as $image) Storage::disk('public')->delete($image); $images=[]; }
         if($request->hasFile('image')) $images=[$imagesService->product($request->file('image'))];
         $product->fill(['category_id'=>$category->id,'sku'=>$data['sku'],'name'=>$data['name'],'slug'=>$slug,'description'=>$data['benefit'],'price'=>$data['price'],'weight_kg'=>$data['weight_kg']??0,'images'=>$images,'attributes'=>['short'=>$data['short'],'tone'=>$data['tone']??$product->attributes['tone']??'peach'],'is_active'=>$data['isActive']])->save();
-        $product->stocks()->where('batch_number','!=',$data['batch'])->delete();
-        $product->stocks()->updateOrCreate(['batch_number'=>$data['batch']],['quantity'=>$data['stock'],'expiry_date'=>$data['expiry']]);
+        $stock = $product->stocks()->orderBy('expiry_date')->orderBy('id')->lockForUpdate()->first();
+        if ($stock) {
+            $stock->update(['batch_number' => $data['batch'], 'expiry_date' => $data['expiry']]);
+        } elseif (isset($data['stock'])) {
+            $product->stocks()->create(['batch_number' => $data['batch'], 'quantity' => $data['stock'], 'expiry_date' => $data['expiry']]);
+            if ($data['stock'] > 0) {
+                $this->recordStockAddition($request, $product, $data['batch'], (int) $data['stock'], 'Opening stock');
+            }
+        }
         return $product->fresh(['category','stocks'=>fn($q)=>$q->orderBy('expiry_date')]);
     }
 
     private function validated(Request $request,?Product $product=null): array
     {
-        $data=$request->validate(['name'=>['required','string','max:160'],'category'=>['nullable','string','max:100'],'sku'=>['nullable','string','max:80',Rule::unique('products','sku')->ignore($product?->id)],'price'=>['required','numeric','min:0'],'weight_kg'=>['nullable','numeric','min:0'],'stock'=>['required','integer','min:0'],'batch'=>['nullable','string','max:80'],'expiry'=>['nullable','date'],'benefit'=>['required','string','max:500'],'tone'=>['nullable','in:peach,sage,rose,lilac,sand,honey'],'isActive'=>['nullable','boolean'],'image'=>['nullable','image','mimes:jpeg,jpg,png,webp','extensions:jpg,jpeg,png,webp','max:5120','dimensions:max_width=6000,max_height=6000'],'remove_image'=>['nullable','boolean']]);
+        $data=$request->validate(['name'=>['required','string','max:160'],'category'=>['nullable','string','max:100'],'sku'=>['nullable','string','max:80',Rule::unique('products','sku')->ignore($product?->id)],'price'=>['required','numeric','min:0'],'weight_kg'=>['nullable','numeric','min:0'],'stock'=>[$product ? 'exclude' : 'required','integer','min:0','max:1000000'],'batch'=>['nullable','string','max:80'],'expiry'=>['nullable','date'],'benefit'=>['required','string','max:500'],'tone'=>['nullable','in:peach,sage,rose,lilac,sand,honey'],'isActive'=>['nullable','boolean'],'image'=>['nullable','image','mimes:jpeg,jpg,png,webp','extensions:jpg,jpeg,png,webp','max:5120','dimensions:max_width=6000,max_height=6000'],'remove_image'=>['nullable','boolean']]);
         $generatedShort=Str::upper(Str::substr(preg_replace('/[^A-Za-z0-9]/','',$data['name']),0,10)) ?: 'PRODUCT';
         $data['short']=$product?->attributes['short']??$generatedShort;
         $data['category']=trim($data['category']??'') ?: ($product?->category?->name??'Uncategorized');
         $data['price']=$data['price']??(float)($product?->price??0);
-        $data['batch']=Str::upper(trim($data['batch']??'')) ?: ($product?->stocks()->value('batch_number')??'DEFAULT-'.Str::upper(Str::random(6)));
-        $data['expiry']=$data['expiry']??$product?->stocks()->value('expiry_date');
+        $currentStock = $product?->stocks()->orderBy('expiry_date')->orderBy('id')->first();
+        $data['batch']=Str::upper(trim($data['batch']??'')) ?: ($currentStock?->batch_number??'DEFAULT-'.Str::upper(Str::random(6)));
+        $data['expiry']=$data['expiry']??$currentStock?->expiry_date;
         $data['isActive']=$data['isActive']??($product?->is_active??true);
         $data['sku']=($data['sku']??null)?:Str::upper(Str::slug($data['short'])).'-'.Str::upper(Str::random(6));
         return $data;
