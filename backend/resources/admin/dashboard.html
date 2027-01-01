@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="/admin-messages-modern.css?v=31">
   <link rel="stylesheet" href="/admin-inbox.css?v=2">
   <link rel="stylesheet" href="/admin-feedback.css?v=3">
+  <link rel="stylesheet" href="/admin-stock.css">
   <link rel="stylesheet" href="/success-stories.css">
 <link rel="stylesheet" href="/form-system.css?v=2">
   </head>
@@ -214,6 +215,28 @@
       <div class="product-form-actions"><button type="button" class="secondary-action" id="cancelProduct">Cancel</button><button type="submit" class="primary-action">Save product</button></div>
     </form>
   </div>
+  <dialog id="stockDialog" class="admin-stock-dialog" aria-labelledby="stockTitle">
+    <form id="stockForm">
+      <div class="admin-stock-header">
+        <div><h2 id="stockTitle">Add stock</h2><p id="stockProduct"></p></div>
+        <button type="button" id="closeStock" aria-label="Close stock dialog">×</button>
+      </div>
+      <p id="stockBalance" aria-live="polite"></p>
+      <label>Units to add<input name="quantity" type="number" min="1" max="1000000" step="1" inputmode="numeric" required autofocus></label>
+      <label>Note (optional)<input name="note" maxlength="250" placeholder="e.g. Supplier delivery or invoice number"></label>
+      <button class="primary-action" type="submit">Add stock</button>
+      <p id="stockStatus" role="status"></p>
+    </form>
+    <section aria-labelledby="stockHistoryTitle">
+      <h3 id="stockHistoryTitle">Stock added</h3>
+      <ol id="stockHistory"></ol>
+      <div id="stockPages" class="admin-stock-header" hidden>
+        <button id="stockPrev" type="button">Previous</button>
+        <span id="stockPage"></span>
+        <button id="stockNext" type="button">Next</button>
+      </div>
+    </section>
+  </dialog>
   <div class="product-modal" id="customerModal" role="dialog" aria-modal="true" aria-labelledby="customerModalTitle">
     <form class="product-form customer-form" id="customerForm">
       <div class="product-form-head"><div><p class="eyebrow">Customer account</p><h2 id="customerModalTitle">Add customer</h2><p>Create login credentials the customer can use immediately.</p></div><button type="button" id="closeCustomerModal" aria-label="Close customer editor">×</button></div>
@@ -322,7 +345,7 @@
   </dialog>
   <script>window.YG_PORTAL='admin';</script>
   <script src="/data.js?v=12"></script>
-  <script src="/admin.js?v=84"></script>
+  <script src="/admin.js?v=85"></script>
   <script src="/admin-success-stories.js?v=3"></script>
 <script src="/form-system.js?v=2"></script>
   </body>

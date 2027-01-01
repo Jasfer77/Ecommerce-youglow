@@ -19,6 +19,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
 // They are grouped here because only administrators may use them.
 Route::prefix('api')->middleware('admin.portal')->group(function () {
     Route::post('products', [ProductController::class, 'store']);
+    Route::get('products/{product}/stock-additions', [ProductController::class, 'stockAdditions']);
+    Route::post('products/{product}/stock-additions', [ProductController::class, 'addStock']);
     Route::put('products/{product}', [ProductController::class, 'update']);
     Route::patch('products/{product}/visibility', [ProductController::class, 'visibility']);
     Route::delete('products/{product}', [ProductController::class, 'destroy']);

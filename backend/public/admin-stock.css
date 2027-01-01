@@ -1,0 +1,26 @@
+.admin-product-controls { flex-wrap: wrap; }
+.admin-stock-dialog {
+  box-sizing: border-box;
+  width: min(480px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: clamp(16px, 5vw, 28px);
+  color: #302820;
+  background: #fdfaf6;
+  border: 1px solid #ded3c9;
+  border-radius: 18px;
+  overflow: auto;
+}
+.admin-stock-dialog::backdrop { background: rgba(48, 40, 32, .55); }
+.admin-stock-header { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.admin-stock-dialog [hidden] { display: none; }
+.admin-stock-dialog h2, .admin-stock-dialog h3 { margin: 0; }
+.admin-stock-dialog label { display: grid; gap: 6px; margin: 12px 0; }
+.admin-stock-dialog input { box-sizing: border-box; width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid #bcaea1; border-radius: 8px; font: inherit; color: inherit; background: #fff; }
+.admin-stock-dialog button { cursor: pointer; }
+.admin-stock-dialog button:not(.primary-action) { background: #f1e9e2; color: #604635; border: 1px solid #ded3c9; border-radius: 8px; padding: 6px 10px; }
+.admin-stock-dialog .primary-action { background: #39291f; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; }
+.admin-stock-dialog button:disabled { opacity: .65; cursor: default; }
+.admin-stock-dialog :focus-visible { outline: 2px solid #604635; outline-offset: 2px; }
+.admin-stock-dialog ol { list-style: none; padding: 0; margin: 8px 0 12px; max-height: 220px; overflow-y: auto; }
+.admin-stock-dialog li { display: grid; gap: 3px; padding: 8px 0; border-bottom: 1px solid #ded3c9; overflow-wrap: anywhere; }
+.admin-stock-dialog small { color: #695d54; }

@@ -244,10 +244,11 @@ function renderProducts(){
   const pageStart=(productPage-1)*productsPerPage;
   const visibleProducts=products.slice(pageStart,pageStart+productsPerPage);
   $('#activeProductCount').textContent=active.length;$('#draftProductCount').textContent=products.length-active.length;
-  $('#productAdminGrid').innerHTML=products.length?visibleProducts.map(product=>{const artwork=adminCollectionArtwork(product);const expiryMeta=product.expiry?` · expires ${product.expiry}`:'';return `<article class="admin-product-card ${product.isActive===false?'is-hidden':''}"><div class="admin-product-visual ${product.tone}">${artwork?`<img src="${escapeHtml(artwork)}" alt="${escapeHtml(product.name)}">`:`<span>${escapeHtml(product.short)}</span>`}<b>${product.isActive===false?'Hidden':'Live'}</b></div><div class="admin-product-info"><p>${product.category}</p><h3>${product.name}</h3><div class="admin-product-meta"><span>${money(product.price)}</span></div><small>SKU ${product.sku} · Batch ${product.batch}${expiryMeta}</small></div><div class="admin-product-controls"><label class="catalog-switch"><input type="checkbox" data-toggle-product="${product.id}" ${product.isActive!==false?'checked':''}><i></i><span>${product.isActive!==false?'Visible':'Hidden'}</span></label><button data-edit-product="${product.id}">Edit</button><button class="danger-link" data-delete-product="${product.id}">Delete</button></div></article>`;}).join(''):'<div class="empty-product-manager"><h3>No products yet</h3><p>Add your first product to begin building the storefront catalog.</p></div>';
+  $('#productAdminGrid').innerHTML=products.length?visibleProducts.map(product=>{const artwork=adminCollectionArtwork(product);const expiryMeta=product.expiry?` · expires ${product.expiry}`:'';return `<article class="admin-product-card ${product.isActive===false?'is-hidden':''}"><div class="admin-product-visual ${product.tone}">${artwork?`<img src="${escapeHtml(artwork)}" alt="${escapeHtml(product.name)}">`:`<span>${escapeHtml(product.short)}</span>`}<b>${product.isActive===false?'Hidden':'Live'}</b></div><div class="admin-product-info"><p>${product.category}</p><h3>${product.name}</h3><div class="admin-product-meta"><span>${money(product.price)}</span></div><small>SKU ${product.sku} · Batch ${product.batch}${expiryMeta}</small></div><div class="admin-product-controls"><label class="catalog-switch"><input type="checkbox" data-toggle-product="${product.id}" ${product.isActive!==false?'checked':''}><i></i><span>${product.isActive!==false?'Visible':'Hidden'}</span></label><button type="button" data-add-stock="${product.id}">Add stock</button><button data-edit-product="${product.id}">Edit</button><button class="danger-link" data-delete-product="${product.id}">Delete</button></div></article>`;}).join(''):'<div class="empty-product-manager"><h3>No products yet</h3><p>Add your first product to begin building the storefront catalog.</p></div>';
   renderProductPagination(pageStart,totalPages);
   document.querySelectorAll('[data-toggle-product]').forEach(input=>input.onchange=async()=>{const product=products.find(item=>item.id===input.dataset.toggleProduct);input.disabled=true;try{const updated=await YG_api(`/api/products/${product.id}/visibility`,{method:'PATCH',body:JSON.stringify({isActive:input.checked})});products=products.map(item=>item.id===updated.id?updated:item);refreshProducts(`${updated.name} is now ${updated.isActive?'visible':'hidden'}`);}catch(error){input.checked=!input.checked;toast(error.message);}finally{input.disabled=false;}});
   document.querySelectorAll('[data-edit-product]').forEach(button=>button.onclick=()=>openProductModal(products.find(item=>item.id===button.dataset.editProduct)));
+  document.querySelectorAll('[data-add-stock]').forEach(button=>button.onclick=()=>openStockDialog(products.find(item=>item.id===button.dataset.addStock)));
   document.querySelectorAll('[data-delete-product]').forEach(button=>button.onclick=async()=>{const product=products.find(item=>item.id===button.dataset.deleteProduct);if(!await YG_confirm({title:`Delete ${product.name}?`,message:'This permanently removes the product. Products with sales history should be hidden instead.',confirmText:'Delete product'}))return;try{await YG_api(`/api/products/${product.id}`,{method:'DELETE'});products=products.filter(item=>item.id!==product.id);refreshProducts(`${product.name} deleted`);}catch(error){toast(error.message);}});
 }
 function renderProductPagination(pageStart,totalPages){
@@ -258,8 +259,68 @@ function renderProductPagination(pageStart,totalPages){
   pagination.querySelectorAll('[data-product-page]').forEach(button=>button.onclick=()=>{if(button.disabled)return;productPage=Number(button.dataset.productPage);renderProducts();$('#products').scrollIntoView({behavior:'smooth',block:'start'});});
 }
 function refreshProducts(message){renderProducts();renderMetrics();renderExpiry();if(message)toast(message);}
+const stockDialog = $('#stockDialog'), stockForm = $('#stockForm');
+let stockProductId, stockPage = 1, stockReadSequence = 0;
+async function loadStockHistory(page = 1) {
+  const sequence = ++stockReadSequence;
+  const list = $('#stockHistory');
+  list.innerHTML = '<li>Loading stock history…</li>';
+  $('#stockPages').hidden = true;
+  try {
+    const {stock, history} = await YG_api(`/api/products/${stockProductId}/stock-additions?page=${page}`);
+    if (sequence !== stockReadSequence || !stockDialog.open) return;
+    stockPage = history.current_page;
+    $('#stockBalance').textContent = `Current stock: ${stock} units`;
+    list.innerHTML = history.data.map(entry => `<li><strong>+${Number(entry.quantity)} units · ${escapeHtml(entry.admin_name)}</strong><small>${escapeHtml(entry.created_at)} · Batch ${escapeHtml(entry.batch_number)}</small>${entry.note ? `<span>${escapeHtml(entry.note)}</span>` : ''}</li>`).join('') || '<li>No stock additions recorded yet.</li>';
+    $('#stockPage').textContent = `${stockPage} / ${history.last_page}`;
+    $('#stockPrev').disabled = stockPage <= 1;
+    $('#stockNext').disabled = stockPage >= history.last_page;
+    $('#stockPages').hidden = history.last_page <= 1;
+  } catch (error) {
+    if (sequence === stockReadSequence && stockDialog.open) list.textContent = error.message;
+  }
+}
+function openStockDialog(product) {
+  stockProductId = product.id;
+  stockForm.reset();
+  $('#stockProduct').textContent = product.name;
+  $('#stockBalance').textContent = `Current stock: ${product.stock} units`;
+  $('#stockStatus').textContent = '';
+  stockDialog.showModal();
+  loadStockHistory();
+}
+$('#closeStock').onclick = () => stockDialog.close();
+$('#stockPrev').onclick = () => loadStockHistory(stockPage - 1);
+$('#stockNext').onclick = () => loadStockHistory(stockPage + 1);
+stockDialog.addEventListener('cancel', event => {
+  if (stockForm.querySelector('[type="submit"]').disabled) event.preventDefault();
+});
+stockForm.onsubmit = async event => {
+  event.preventDefault();
+  const button = stockForm.querySelector('[type="submit"]'), status = $('#stockStatus'), close = $('#closeStock');
+  if (button.disabled) return;
+  const id = stockProductId;
+  button.disabled = close.disabled = true;
+  status.textContent = 'Saving…';
+  try {
+    const updated = await YG_api(`/api/products/${id}/stock-additions`, {
+      method: 'POST',
+      body: JSON.stringify({quantity: Number(stockForm.elements.quantity.value), note: stockForm.elements.note.value.trim()})
+    });
+    products = products.map(item => item.id === updated.id ? updated : item);
+    stockForm.reset();
+    $('#stockBalance').textContent = `Current stock: ${updated.stock} units`;
+    status.textContent = 'Stock added.';
+    refreshProducts();
+    loadStockHistory();
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    button.disabled = close.disabled = false;
+  }
+};
 function showProductImagePreview(url=''){const preview=$('#productImagePreview');preview.innerHTML=url?`<img src="${escapeHtml(url)}" alt="Product image preview">`:'<small>Upload a PNG, JPG, or WebP image up to 5 MB.</small>';}
-function openProductModal(product=null){renderCategoryOptions();const form=$('#productForm');form.reset();form.elements.isActive.checked=true;$('#productModalTitle').textContent=product?'Edit product':'Add product';if(product)Object.entries(product).forEach(([key,value])=>{if(!form.elements[key])return;if(key==='isActive')form.elements[key].checked=value!==false;else form.elements[key].value=value;});showProductImagePreview(product?.imageUrl);$('#removeProductImageOption').hidden=!product?.imageUrl;$('#productModal').classList.add('open');document.body.style.overflow='hidden';setTimeout(()=>form.elements.name.focus(),50);}
+function openProductModal(product=null){renderCategoryOptions();const form=$('#productForm');form.reset();form.elements.stock.disabled=!!product;form.elements.stock.closest('label').hidden=!!product;form.elements.isActive.checked=true;$('#productModalTitle').textContent=product?'Edit product':'Add product';if(product)Object.entries(product).forEach(([key,value])=>{if(!form.elements[key])return;if(key==='isActive')form.elements[key].checked=value!==false;else form.elements[key].value=value;});showProductImagePreview(product?.imageUrl);$('#removeProductImageOption').hidden=!product?.imageUrl;$('#productModal').classList.add('open');document.body.style.overflow='hidden';setTimeout(()=>form.elements.name.focus(),50);}
 function closeProductModal(){$('#productModal').classList.remove('open');document.body.style.overflow='';}
 $('#addProduct').onclick=()=>openProductModal();$('#closeProductModal').onclick=closeProductModal;$('#cancelProduct').onclick=closeProductModal;$('#productModal').onclick=event=>{if(event.target===$('#productModal'))closeProductModal();};
 $('#productForm').elements.image.onchange=event=>{const file=event.target.files[0];if(file)showProductImagePreview(URL.createObjectURL(file));};
