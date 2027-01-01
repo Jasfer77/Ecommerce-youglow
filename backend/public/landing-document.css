@@ -3991,3 +3991,42 @@ body .landing-cart-summary {
         font-size: 8px;
     }
 }
+#successStoriesArchive[hidden],
+#feedbackCarouselControls[hidden] { display: none; }
+#customerFeedback.feedback-carousel {
+    display: block;
+    max-width: 560px;
+    min-width: 0;
+    margin-inline: auto;
+    background: transparent;
+    overflow: visible;
+}
+#customerFeedback.feedback-carousel::after { content: none; }
+#customerFeedback.feedback-carousel .customer-feedback-card {
+    min-height: 0;
+    min-width: 0;
+    border: 1px solid #ddcdc1;
+    border-radius: 16px;
+    overflow-wrap: anywhere;
+}
+#feedbackCarouselControls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 14px auto;
+    color: #604635;
+    font-size: .85rem;
+}
+#feedbackCarouselControls button {
+    width: 44px;
+    height: 44px;
+    border: 1px solid #cdb9a9;
+    border-radius: 50%;
+    background: #fffaf5;
+    color: #604635;
+    cursor: pointer;
+    font-size: 1.4rem;
+}
+#feedbackCarouselControls button:hover { background: #f1e9e2; }
+#feedbackCarouselControls button:focus-visible { outline: 2px solid #604635; outline-offset: 2px; }

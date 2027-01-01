@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\CustomerFeedback;
-use App\Models\Order;
 use App\Services\ImageStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class CustomerFeedbackController extends Controller
@@ -15,7 +15,7 @@ class CustomerFeedbackController extends Controller
     public function index(Request $request): JsonResponse
     {
         $viewAll=$request->boolean('all');
-        $feedback=Cache::remember($viewAll?'public.feedback.all.v1':'public.feedback.v1',now()->addMinutes(10),fn()=>CustomerFeedback::query()
+        $feedback=CustomerFeedback::query()
                 ->where('is_approved', true)
                 ->latest('submitted_at')
                 ->limit($viewAll?100:6)
@@ -27,64 +27,40 @@ class CustomerFeedbackController extends Controller
                     'comment' => $feedback->comment,
                     'photos' => $this->photoUrls($feedback),
                     'date' => $feedback->submitted_at?->format('M Y'),
-                ]));
-        return response()->json($feedback)->header('Cache-Control','public, max-age=300, stale-while-revalidate=600');
+                ]);
+        return response()->json($feedback)->header('Cache-Control','no-store');
     }
 
     public function store(Request $request, ImageStorageService $images): JsonResponse
     {
-        $user=$request->user();
-        abort_unless($user?->role==='client',401,'Please sign in as a customer to review an order.');
+        abort_unless($request->user()?->role === 'admin', 403);
 
-        $data=$request->validate([
-            'order_id'=>['required','integer','exists:orders,id'],
-            'rating'=>['required','integer','between:1,5'],
-            'comment'=>['required','string','min:5','max:1000'],
-            'photos'=>['nullable','array','max:3'],
-            'photos.*'=>['image','mimes:jpeg,jpg,png,webp','extensions:jpg,jpeg,png,webp','max:5120','dimensions:max_width=6000,max_height=6000'],
+        $data = $request->validate([
+            'customer_name' => ['required', 'string', 'max:120'],
+            'comment' => ['nullable', 'required_without:photos', 'string', 'max:1000'],
+            'photos' => ['nullable', 'array', 'max:3'],
+            'photos.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:5120', 'dimensions:max_width=6000,max_height=6000'],
         ]);
 
-        $order=Order::query()->whereKey($data['order_id'])->where('user_id',$user->id)->firstOrFail();
-        abort_unless($order->delivery_status==='delivered',422,'You can review an order after it has been delivered.');
-
-        $existing=CustomerFeedback::where('order_id',$order->id)->first();
-        $photoPaths=$existing?->photo_paths??[];
-        if($request->hasFile('photos')) {
-            $newPaths=[];
-            try {
-                foreach($request->file('photos') as $photo) $newPaths[]=$images->feedbackPhoto($photo);
-            } catch (\Throwable $exception) {
-                foreach($newPaths as $path) Storage::disk('local')->delete($path);
-                throw $exception;
+        $paths = [];
+        try {
+            foreach ($request->file('photos', []) as $photo) {
+                $paths[] = $images->feedbackPhoto($photo);
             }
-            foreach($photoPaths as $path) Storage::disk('local')->delete($path);
-            $photoPaths=$newPaths;
+            $feedback = CustomerFeedback::create([
+                'customer_name' => $data['customer_name'],
+                'rating' => 0,
+                'comment' => $data['comment'] ?? '',
+                'photo_paths' => $paths,
+                'is_approved' => false,
+                'submitted_at' => now(),
+            ]);
+        } catch (\Throwable $exception) {
+            Storage::disk('local')->delete($paths);
+            throw $exception;
         }
 
-        $feedback=CustomerFeedback::updateOrCreate(
-            ['order_id'=>$order->id],
-            [
-                'user_id'=>$user->id,
-                'customer_name'=>$this->publicCustomerName($user->name),
-                'rating'=>$data['rating'],
-                'comment'=>trim($data['comment']),
-                'photo_paths'=>$photoPaths,
-                'is_approved'=>false,
-                'submitted_at'=>now(),
-            ]
-        );
-
-        Cache::forget('public.feedback.v1');
-        Cache::forget('public.feedback.all.v1');
-
-        return response()->json([
-            'id'=>$feedback->id,
-            'orderId'=>$feedback->order_id,
-            'rating'=>$feedback->rating,
-            'comment'=>$feedback->comment,
-            'photos'=>$this->photoUrls($feedback),
-            'submittedAt'=>$feedback->submitted_at?->format('M j, Y'),
-        ],$feedback->wasRecentlyCreated?201:200);
+        return response()->json(['id' => $feedback->id], 201);
     }
 
     public function adminIndex(Request $request): JsonResponse
@@ -112,10 +88,29 @@ class CustomerFeedbackController extends Controller
         abort_unless($request->user()?->role==='admin',403);
         $data=$request->validate(['approved'=>['required','boolean']]);
         $feedback->update(['is_approved'=>$data['approved']]);
-        Cache::forget('public.feedback.v1');
-        Cache::forget('public.feedback.all.v1');
-
         return response()->json(['id'=>$feedback->id,'approved'=>$feedback->is_approved]);
+    }
+
+    public function destroy(Request $request, CustomerFeedback $feedback): \Illuminate\Http\Response
+    {
+        abort_unless($request->user()?->role === 'admin', 403);
+        $adminId = $request->user()->id;
+        $deleted = DB::transaction(function () use ($feedback, $adminId) {
+            $review = CustomerFeedback::lockForUpdate()->findOrFail($feedback->id);
+            $review->deleted_by = $adminId;
+            $review->save();
+            $review->delete();
+
+            return $review;
+        });
+
+        Log::info('Customer feedback deleted', [
+            'admin_id' => $adminId,
+            'review_id' => $deleted->id,
+            'deleted_at' => $deleted->deleted_at->toIso8601String(),
+        ]);
+
+        return response()->noContent();
     }
 
     public function photo(Request $request, CustomerFeedback $feedback, int $index)
@@ -123,13 +118,15 @@ class CustomerFeedbackController extends Controller
         $user=$request->user();
         abort_unless($feedback->is_approved||($user&&($user->role==='admin'||(int)$feedback->user_id===(int)$user->id)),403);
         $path=($feedback->photo_paths??[])[$index]??null;
-        abort_unless($path&&Storage::disk('local')->exists($path),404);
+        abort_unless(is_string($path)
+            && preg_match('~\Afeedback-photos/[a-z0-9-]+\.jpg\z~i', $path)
+            && Storage::disk('local')->exists($path), 404);
         $response=Storage::disk('local')->response($path,"review-photo-{$feedback->id}-".($index+1).'.jpg',[
             'Content-Type'=>'image/jpeg',
         ]);
         if($feedback->is_approved) $response->setPublic();
         else $response->setPrivate();
-        $response->headers->set('Cache-Control',$feedback->is_approved?'public, max-age=86400':'private, no-store, max-age=0');
+        $response->headers->set('Cache-Control','private, no-store, max-age=0');
         return $response;
     }
 
@@ -142,10 +139,4 @@ class CustomerFeedbackController extends Controller
             ->all();
     }
 
-    private function publicCustomerName(string $name): string
-    {
-        $parts=preg_split('/\s+/',trim($name)) ?: [];
-        if(count($parts)<2) return $parts[0]??'Verified customer';
-        return $parts[0].' '.mb_strtoupper(mb_substr(end($parts),0,1)).'.';
-    }
 }

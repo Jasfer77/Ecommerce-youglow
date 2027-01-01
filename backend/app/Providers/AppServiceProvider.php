@@ -27,7 +27,9 @@ class AppServiceProvider extends ServiceProvider
             $email = strtolower(trim((string) $request->input('email')));
             $visitor = $request->ip() ?: 'unknown';
 
-            return Limit::perMinute(5)->by(hash('sha256', $portal.'|'.$email.'|'.$visitor));
+            return Limit::perMinute(5)
+                ->by(hash('sha256', $portal.'|'.$email.'|'.$visitor))
+                ->after(fn ($response) => $response->getStatusCode() >= 400);
         });
     }
 }

@@ -698,7 +698,6 @@
 /* Customer password visibility and one-time-code recovery. */
 .password-field{position:relative;display:block;margin-top:8px}
 .auth-form .password-field input,.password-reset-card .password-field input{width:100%;margin:0;padding-right:68px}
-.password-field [data-password-toggle]{position:absolute;right:10px;top:50%;transform:translateY(-50%);min-width:48px;padding:8px;border:0;background:transparent;color:var(--customer-accent);font:600 11px "DM Sans",sans-serif;cursor:pointer}
 .forgot-password-link,.request-new-code{display:block;margin:8px 0 18px auto;padding:0;border:0;background:transparent;color:var(--customer-accent);font:600 12px "DM Sans",sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .password-reset-modal{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:20px;background:rgba(37,28,23,.52);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility .2s ease}
 .password-reset-modal.open{opacity:1;visibility:visible;pointer-events:auto}

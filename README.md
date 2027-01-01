@@ -11,6 +11,10 @@ The application runs locally with Laravel 12, XAMPP PHP 8.2, and XAMPP MariaDB/M
 
 The launcher checks that XAMPP MySQL is running before starting Laravel.
 
+### Success Stories
+
+Run the pending Laravel migrations before opening **Admin → Dashboard → Customer feedback → Success Stories**. Images are kept in `backend/storage/app/public/success-stories/` and their paths and publication status are stored in the database. Preserve that directory and back it up with the database when deploying or restoring a site. The web server must block direct access to `/storage/success-stories/`; the existing Apache rewrite configuration and local Laravel launcher enforce this, and requests for published images use the application routes.
+
 ## View the database
 
 Start **Apache** and **MySQL** in XAMPP Manager, then open <http://localhost/phpmyadmin>. The application database is named `youglow`.

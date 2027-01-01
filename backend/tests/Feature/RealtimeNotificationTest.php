@@ -27,6 +27,10 @@ class RealtimeNotificationTest extends TestCase
             'body'=>'Realtime customer message',
         ]);
 
+        $this->withSession(['admin_user_id' => $admin->id])->getJson('/api/clients')
+            ->assertOk()
+            ->assertJsonFragment(['userId' => $customer->id, 'lastMessage' => 'Realtime customer message']);
+
         $this->actingAs($admin)->getJson('/api/notifications/state')
             ->assertOk()
             ->assertHeader('Cache-Control','max-age=0, no-store, private')

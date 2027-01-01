@@ -123,19 +123,20 @@ Route::get('/csrf-token', function () {
     return response()->json(['token' => csrf_token()], 200, [
         'Cache-Control' => 'no-store',
     ]);
-})->middleware('throttle:60,1');
+})->middleware('throttle:60,1,csrf:');
 
 Route::prefix('api')->group(function () {
     Route::get('products', [ProductController::class, 'index']);
     Route::get('products/{product}/image', [ProductController::class, 'image'])->name('products.image');
     Route::get('feedback', [CustomerFeedbackController::class, 'index']);
+    Route::get('success-stories', [\App\Http\Controllers\SuccessStoryController::class, 'index']);
+    Route::get('success-stories/{story}/image', [\App\Http\Controllers\SuccessStoryController::class, 'image'])->name('success-stories.image');
     Route::get('feedback/{feedback}/photos/{index}', [CustomerFeedbackController::class, 'photo'])->whereNumber('index')->name('feedback.photo');
-    Route::post('discounts/quote', [DiscountController::class, 'quote'])->middleware('throttle:20,1');
-    Route::post('feedback', [CustomerFeedbackController::class, 'store'])->middleware('throttle:10,1');
+    Route::post('discounts/quote', [DiscountController::class, 'quote'])->middleware('throttle:20,1,discount-quote:');
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:portal-login');
-    Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
-    Route::post('auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:3,1');
-    Route::post('auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
+    Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1,register:');
+    Route::post('auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:3,1,forgot-password:');
+    Route::post('auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1,reset-password:');
     Route::post('auth/logout', [AuthController::class, 'logout']);
     Route::get('auth/me', [AuthController::class, 'me']);
     Route::get('auth/profile-photo', [AuthController::class, 'profilePhoto']);
@@ -144,7 +145,7 @@ Route::prefix('api')->group(function () {
     Route::get('orders', [OrderController::class, 'index']);
     Route::post('orders', [OrderController::class, 'store']);
     Route::patch('orders/{order}', [OrderController::class, 'update']);
-    Route::delete('orders/{order}', [OrderController::class, 'destroy'])->middleware('throttle:10,1');
+    Route::delete('orders/{order}', [OrderController::class, 'destroy'])->middleware('throttle:10,1,order-delete:');
     Route::post('orders/{order}/confirm-delivery', [OrderController::class, 'confirmDelivery']);
     Route::post('orders/{order}/payment', [OrderController::class, 'submitPayment']);
     Route::get('orders/{order}/receipt', [OrderController::class, 'receipt']);
@@ -153,9 +154,9 @@ Route::prefix('api')->group(function () {
     Route::get('payment-methods/{paymentMethod}/qr', [PaymentMethodController::class, 'qr'])->name('payment-methods.qr');
     Route::get('messages', [MessageController::class, 'index']);
     Route::get('messages/unread-count', [MessageController::class, 'unreadCount']);
-    Route::get('notifications/state', [MessageController::class, 'notificationState'])->middleware('throttle:120,1');
+    Route::get('notifications/state', [MessageController::class, 'notificationState'])->middleware('throttle:120,1,notification-poll:');
     Route::get('messages/{message}/attachment', [MessageController::class, 'attachment'])->name('messages.attachment');
-    Route::post('messages', [MessageController::class, 'store'])->middleware('throttle:30,1');
+    Route::post('messages', [MessageController::class, 'store'])->middleware('throttle:30,1,message-send:');
 });
 
 require __DIR__.'/admin.php';

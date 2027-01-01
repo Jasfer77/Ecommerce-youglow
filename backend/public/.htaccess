@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Success-story media is served through Laravel's publication checks.
+    RewriteRule ^storage/+success-stories(?:/|$) - [F,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
